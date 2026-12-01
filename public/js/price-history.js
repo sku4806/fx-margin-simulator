@@ -138,17 +138,33 @@ function buildPriceTrendChartHtml(purchases = [], sales = []) {
   const yFor = (v) => padT + innerH - ((v - minV) / spanV) * innerH;
 
   const mkPath = (pts) => pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xFor(p.date).toFixed(1)},${yFor(p.val).toFixed(1)}`).join(' ');
+  const mkAreaPath = (pts) => {
+    if (pts.length < 2) return '';
+    const line = mkPath(pts);
+    const lastX = xFor(pts[pts.length - 1].date).toFixed(1);
+    const firstX = xFor(pts[0].date).toFixed(1);
+    const baseY = (padT + innerH).toFixed(1);
+    return `${line} L${lastX},${baseY} L${firstX},${baseY} Z`;
+  };
+  const latestSell = sellPts.length > 0 ? sellPts[sellPts.length - 1] : null;
+  const latestBuy = buyPts.length > 0 ? buyPts[buyPts.length - 1] : null;
 
   return `
-    <div class="px-3 sm:px-4 py-2 bg-white border-b border-slate-200 shrink-0">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-        <span class="text-[11px] font-bold text-slate-700">📉 최근 매입·판매 단가 추이 (KRW 기준)</span>
+    <div class="px-3 sm:px-4 py-2.5 bg-gradient-to-b from-slate-50/70 to-white border-b border-slate-200 shrink-0">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+        <span class="text-[11px] font-bold text-slate-800">📉 최근 매입·판매 단가 추이 (KRW 기준)</span>
         <div class="flex items-center gap-3 text-[10px] font-bold">
           ${buyPts.length >= 2 ? `<span class="flex items-center gap-1 text-slate-600"><span class="inline-block w-3 h-0.5 bg-slate-500"></span>매입단가 (${buyPts.length}건)</span>` : ''}
           ${sellPts.length >= 2 ? `<span class="flex items-center gap-1 text-blue-700"><span class="inline-block w-3 h-0.5 bg-blue-600"></span>판매단가 (${sellPts.length}건)</span>` : ''}
         </div>
       </div>
       <svg viewBox="0 0 ${W} ${H}" class="w-full h-24 sm:h-28 overflow-visible">
+        <defs>
+          <linearGradient id="phSellAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2563eb" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#2563eb" stop-opacity="0.01" />
+          </linearGradient>
+        </defs>
         <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#e2e8f0" stroke-dasharray="3,3" />
         <line x1="${padL}" y1="${padT + innerH / 2}" x2="${W - padR}" y2="${padT + innerH / 2}" stroke="#e2e8f0" stroke-dasharray="3,3" />
         <line x1="${padL}" y1="${padT + innerH}" x2="${W - padR}" y2="${padT + innerH}" stroke="#cbd5e1" />
@@ -156,14 +172,17 @@ function buildPriceTrendChartHtml(purchases = [], sales = []) {
         <text x="${padL - 5}" y="${padT + innerH + 3}" text-anchor="end" font-size="9" fill="#64748b">₩${Math.round(minV).toLocaleString()}</text>
         <text x="${padL}" y="${H - 4}" text-anchor="start" font-size="9" fill="#94a3b8">${allDates[0]}</text>
         <text x="${W - padR}" y="${H - 4}" text-anchor="end" font-size="9" fill="#94a3b8">${allDates[allDates.length - 1]}</text>
+        ${sellPts.length >= 2 ? `<path d="${mkAreaPath(sellPts)}" fill="url(#phSellAreaGrad)" />` : ''}
         ${buyPts.length >= 2 ? `
-          <path d="${mkPath(buyPts)}" fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4,2" />
-          ${buyPts.map(p => `<circle cx="${xFor(p.date).toFixed(1)}" cy="${yFor(p.val).toFixed(1)}" r="2.8" fill="#64748b"><title>[매입] ${p.date}: ₩${Math.round(p.val).toLocaleString()}</title></circle>`).join('')}
+          <path d="${mkPath(buyPts)}" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4,2" />
+          ${buyPts.map((p, idx) => `<circle cx="${xFor(p.date).toFixed(1)}" cy="${yFor(p.val).toFixed(1)}" r="${idx === buyPts.length - 1 ? 3.8 : 2.5}" fill="#64748b" stroke="#fff" stroke-width="1"><title>[매입] ${p.date}: ₩${Math.round(p.val).toLocaleString()}</title></circle>`).join('')}
         ` : ''}
         ${sellPts.length >= 2 ? `
-          <path d="${mkPath(sellPts)}" fill="none" stroke="#2563eb" stroke-width="2.2" />
-          ${sellPts.map(p => `<circle cx="${xFor(p.date).toFixed(1)}" cy="${yFor(p.val).toFixed(1)}" r="3.2" fill="#2563eb"><title>[판매] ${p.date}: ₩${Math.round(p.val).toLocaleString()} (마진 ${p.mgn}%)</title></circle>`).join('')}
+          <path d="${mkPath(sellPts)}" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          ${sellPts.map((p, idx) => `<circle cx="${xFor(p.date).toFixed(1)}" cy="${yFor(p.val).toFixed(1)}" r="${idx === sellPts.length - 1 ? 4.2 : 2.8}" fill="#2563eb" stroke="#fff" stroke-width="1.2"><title>[판매] ${p.date}: ₩${Math.round(p.val).toLocaleString()} (마진 ${p.mgn}%)</title></circle>`).join('')}
         ` : ''}
+        ${latestSell ? `<text x="${Math.min(W - padR - 2, xFor(latestSell.date)).toFixed(1)}" y="${Math.max(padT + 8, yFor(latestSell.val) - 7).toFixed(1)}" text-anchor="end" font-size="9" font-weight="800" fill="#1d4ed8">₩${Math.round(latestSell.val).toLocaleString()}</text>` : ''}
+        ${latestBuy && !latestSell ? `<text x="${Math.min(W - padR - 2, xFor(latestBuy.date)).toFixed(1)}" y="${Math.max(padT + 8, yFor(latestBuy.val) - 7).toFixed(1)}" text-anchor="end" font-size="9" font-weight="700" fill="#475569">₩${Math.round(latestBuy.val).toLocaleString()}</text>` : ''}
       </svg>
     </div>
   `;

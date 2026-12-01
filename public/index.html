@@ -35,6 +35,13 @@
     table tbody tr:hover {
       background-color: rgba(238, 242, 255, 0.65) !important;
     }
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    [id$="Modal"]:not(.hidden) > div {
+      animation: modalFadeIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    }
     /* 모바일/데스크톱 가로 스크롤 탭바의 네이티브 스크롤바 숨김 */
     .scrollbar-none::-webkit-scrollbar { display: none; }
     .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
@@ -95,7 +102,7 @@
   <div class="max-w-[1400px] mx-auto space-y-3 sm:space-y-4">
     
     <!-- 1. 헤더 -->
-    <header class="bg-[#0b2046] text-white p-3.5 sm:p-6 rounded-2xl shadow-md border border-slate-700/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+    <header class="bg-gradient-to-r from-[#091a3a] via-[#0d2452] to-[#162d66] ring-1 ring-white/10 text-white p-3.5 sm:p-6 rounded-2xl shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
       <div class="flex items-center justify-between w-full md:w-auto">
         <div class="flex items-center gap-2.5 sm:gap-3.5">
           <div class="w-10 h-10 sm:w-12 sm:h-12 bg-white rounded-xl p-1 flex items-center justify-center shrink-0 shadow-sm overflow-hidden border border-white/20">
@@ -111,20 +118,20 @@
         </div>
 
         <button id="openManualBtn" class="md:hidden text-[11px] bg-indigo-600/90 hover:bg-indigo-600 text-white font-bold px-2.5 py-1.5 rounded-lg border border-indigo-400/40 flex items-center gap-1 shadow-sm">
-          <span>📖</span> 가이드북
+          <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i> 가이드북
         </button>
       </div>
 
       <div class="w-full md:w-auto flex flex-wrap items-center justify-between md:justify-end gap-2 sm:gap-3 pt-2 md:pt-0 border-t md:border-t-0 border-slate-700/60">
         <!-- 🔔 오늘의 액션 알림 센터 (Action Inbox) 버튼 -->
         <button id="openActionInboxBtn" type="button" onclick="window.openActionInboxModal && window.openActionInboxModal()" class="text-[11px] sm:text-xs bg-rose-600/90 hover:bg-rose-500 text-white font-black px-2.5 sm:px-3 py-1.5 rounded-xl border border-rose-400/50 flex items-center gap-1.5 transition-all shadow-sm cursor-pointer shrink-0 whitespace-nowrap" title="장기 미수금, 커미션 미입금, 대여 미반납, 장기 체화재고, 납기지연 발주 등 즉시 조치가 필요한 알림 센터 열기">
-          <span class="animate-pulse">🔔</span>
+          <i data-lucide="bell" class="w-3.5 h-3.5 shrink-0"></i>
           <span>액션 알림</span>
           <span id="actionInboxCountBadge" class="bg-white text-rose-700 text-[10px] font-black px-1.5 py-0.2 rounded-full shadow-2xs">...</span>
         </button>
 
-        <button id="openManualBtnDesktop" onclick="document.getElementById('openManualBtn').click()" class="hidden md:flex text-xs bg-indigo-600/80 hover:bg-indigo-600 text-white font-bold px-3 py-1.5 rounded-xl border border-indigo-400/40 items-center gap-1.5 transition-colors shadow-sm whitespace-nowrap shrink-0">
-          <span>📖</span> 시스템 가이드북
+        <button id="openManualBtnDesktop" onclick="document.getElementById('openManualBtn').click()" class="hidden md:flex text-xs bg-white/10 hover:bg-white/20 text-white font-bold px-3 py-1.5 rounded-xl border border-white/20 items-center gap-1.5 transition-colors shadow-sm whitespace-nowrap shrink-0 cursor-pointer">
+          <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i> 시스템 가이드북
         </button>
 
         <div class="bg-slate-900/60 border border-slate-700 px-2.5 py-1 sm:py-1.5 rounded-xl shrink-0">
@@ -749,28 +756,28 @@
         </div>
 
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto sm:justify-end">
-          <button type="button" id="openPoModalBtn" onclick="window.openPurchaseOrdersModal && window.openPurchaseOrdersModal('PO')" class="text-[11px] bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold px-2.5 py-2 sm:py-1.5 rounded-lg flex items-center justify-center gap-1 shadow-sm transition-colors cursor-pointer whitespace-nowrap" title="국내외 매입처 발주 및 입고예정일(CRD/ETA) 조회">
-            <span>🚢</span> 발주·입고예정
+          <button type="button" id="openPoModalBtn" onclick="window.openPurchaseOrdersModal && window.openPurchaseOrdersModal('PO')" class="text-[11px] bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold px-2.5 py-2 sm:py-1.5 rounded-lg flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap" title="국내외 매입처 발주 및 입고예정일(CRD/ETA) 조회">
+            <i data-lucide="ship" class="w-3.5 h-3.5 shrink-0"></i> 발주·입고예정
             <span id="poPendingBadge" class="bg-amber-400 text-slate-900 text-[10px] font-black px-1.5 py-0.2 rounded-full hidden">0</span>
           </button>
-          <button type="button" id="openCustomerMasterBtn" onclick="window.openCustomerMasterModal && window.openCustomerMasterModal()" class="text-[11px] bg-white hover:bg-teal-50 text-teal-800 font-bold px-2.5 py-2 sm:py-1.5 rounded-lg border border-teal-300 flex items-center justify-center gap-1 shadow-2xs transition-colors cursor-pointer whitespace-nowrap" title="거래처 및 담당자 마스터 조회·등록·수정·삭제">
-            <span>🏢</span> 거래처 관리
+          <button type="button" id="openCustomerMasterBtn" onclick="window.openCustomerMasterModal && window.openCustomerMasterModal()" class="text-[11px] bg-white hover:bg-teal-50 text-teal-800 font-bold px-2.5 py-2 sm:py-1.5 rounded-lg border border-teal-300 flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer whitespace-nowrap" title="거래처 및 담당자 마스터 조회·등록·수정·삭제">
+            <i data-lucide="building-2" class="w-3.5 h-3.5 shrink-0 text-teal-600"></i> 거래처 관리
           </button>
-          <button type="button" id="openQuickTrackingBtn" onclick="window.openTrackingModal && window.openTrackingModal('')" class="text-[11px] bg-white hover:bg-sky-50 text-sky-800 font-bold px-2.5 py-2 sm:py-1.5 rounded-lg border border-sky-300 flex items-center justify-center gap-1 shadow-2xs transition-colors cursor-pointer whitespace-nowrap" title="로젠택배 · CJ대한통운 · DHL/FedEx/SF 실시간 배송 조회">
-            <span>🚚</span> 배송조회
+          <button type="button" id="openQuickTrackingBtn" onclick="window.openTrackingModal && window.openTrackingModal('')" class="text-[11px] bg-white hover:bg-sky-50 text-sky-800 font-bold px-2.5 py-2 sm:py-1.5 rounded-lg border border-sky-300 flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer whitespace-nowrap" title="로젠택배 · CJ대한통운 · DHL/FedEx/SF 실시간 배송 조회">
+            <i data-lucide="truck" class="w-3.5 h-3.5 shrink-0 text-sky-600"></i> 배송조회
           </button>
-          <button type="button" id="openQuotationModalBtn" onclick="window.openQuotationModal && window.openQuotationModal()" class="text-[11px] bg-white hover:bg-indigo-50 text-indigo-800 font-bold px-2.5 py-2 sm:py-1.5 rounded-lg border border-indigo-300 flex items-center justify-center gap-1 shadow-2xs transition-colors cursor-pointer whitespace-nowrap">
-            <span>📄</span> 공식 견적서
+          <button type="button" id="openQuotationModalBtn" onclick="window.openQuotationModal && window.openQuotationModal()" class="text-[11px] bg-white hover:bg-indigo-50 text-indigo-800 font-bold px-2.5 py-2 sm:py-1.5 rounded-lg border border-indigo-300 flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer whitespace-nowrap">
+            <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0 text-indigo-600"></i> 공식 견적서
           </button>
-          <button type="button" id="batchPurchaseRequisitionBtn" onclick="window.openBatchPurchaseRequisition && window.openBatchPurchaseRequisition()" class="hidden text-[11px] bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold px-2.5 py-2 sm:py-1.5 rounded-lg flex items-center justify-center gap-1 shadow-sm transition-colors cursor-pointer whitespace-nowrap" title="선택한 다중 부품들을 전자결재 구매품의서에 일괄 등록">
-            <span>✍️</span> 선택 구매품의 (<span id="batchPurchaseCount">0</span>)
+          <button type="button" id="batchPurchaseRequisitionBtn" onclick="window.openBatchPurchaseRequisition && window.openBatchPurchaseRequisition()" class="hidden text-[11px] bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold px-2.5 py-2 sm:py-1.5 rounded-lg flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap" title="선택한 다중 부품들을 전자결재 구매품의서에 일괄 등록">
+            <i data-lucide="pen-line" class="w-3.5 h-3.5 shrink-0"></i> 선택 구매품의 (<span id="batchPurchaseCount">0</span>)
           </button>
-          <button id="excelExportBtn"  class="text-[11px] bg-white hover:bg-emerald-50 text-emerald-800 font-bold px-2.5 py-2 sm:py-1.5 rounded-lg border border-emerald-300 flex items-center justify-center gap-1 shadow-2xs transition-colors whitespace-nowrap">
-            <span>📥</span> 엑셀 다운로드
+          <button id="excelExportBtn"  class="text-[11px] bg-white hover:bg-emerald-50 text-emerald-800 font-bold px-2.5 py-2 sm:py-1.5 rounded-lg border border-emerald-300 flex items-center justify-center gap-1.5 shadow-2xs transition-colors whitespace-nowrap">
+            <i data-lucide="download" class="w-3.5 h-3.5 shrink-0 text-emerald-600"></i> 엑셀 다운로드
           </button>
           
-          <label id="excelImportLabel" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-2 sm:py-1.5 rounded-lg border border-slate-300 flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-sm whitespace-nowrap">
-            <span>📤</span> 패킹리스트
+          <label id="excelImportLabel" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-2 sm:py-1.5 rounded-lg border border-slate-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors shadow-sm whitespace-nowrap">
+            <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0 text-slate-600"></i> 패킹리스트
             <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="hidden">
           </label>
 

@@ -3442,7 +3442,35 @@ window.deleteDrawerItem = async function () {
 // ========================================================
 bootstrap();
 setTimeout(() => {
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
   window.refreshActionInboxBadge?.().catch(() => { });
   window.fetchPurchaseOrdersSummary?.().catch(() => { });
   window.updatePaymentPendingBadge?.().catch(() => { });
 }, 900);
+
+// 전역 키보드 UX: Esc로 최상위 모달/드로어 닫기, '/'로 검색창 포커스
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const openModals = Array.from(document.querySelectorAll('[id$="Modal"]')).filter(el => !el.classList.contains('hidden'));
+    if (openModals.length > 0) {
+      openModals.sort((a, b) => (parseInt(getComputedStyle(b).zIndex, 10) || 0) - (parseInt(getComputedStyle(a).zIndex, 10) || 0));
+      openModals[0].classList.add('hidden');
+      return;
+    }
+    const drawer = document.getElementById('itemDetailDrawer');
+    if (drawer && !drawer.classList.contains('hidden')) {
+      drawer.classList.add('hidden');
+    }
+  } else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
+    const searchEl = document.getElementById('searchInput');
+    if (searchEl && searchEl.offsetParent !== null) {
+      e.preventDefault();
+      searchEl.focus();
+      searchEl.select();
+    }
+  }
+});
