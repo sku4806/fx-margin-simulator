@@ -546,15 +546,19 @@ export function renderQuotationsView(containerId = 'quotationsSection') {
           <span class="absolute left-2.5 top-2 text-slate-400 text-xs">🔍</span>
         </div>
 
-        <!-- Grand Summaries 통계 -->
-        <div class="md:col-span-2 bg-lime-50/70 border border-lime-200 rounded-xl p-2 text-xs font-mono font-bold text-slate-800 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-          <div class="flex items-center gap-2">
-            <span class="text-[#3f4f26] font-sans font-black">Grand Summaries</span>
-            <span class="text-slate-500 font-sans font-normal text-[11px]">(총 <strong id="quoteCountBadge" class="text-slate-800">${count}</strong>건)</span>
+        <!-- 모던 KPI 요약 스트립 -->
+        <div class="md:col-span-2 grid grid-cols-3 gap-2 bg-slate-50/90 border border-slate-200 rounded-xl p-1.5 shadow-2xs">
+          <div class="bg-white rounded-lg border border-slate-200/80 px-2.5 py-1.5 flex items-center justify-between gap-1">
+            <span class="text-[10px] font-bold text-slate-500">조회 건수</span>
+            <span class="text-xs font-black text-slate-900"><strong id="quoteCountBadge">${count}</strong>건</span>
           </div>
-          <div class="flex items-center gap-4 text-xs">
-            <div>USD 합계: <span id="quoteTotalUsd" class="text-emerald-700 font-black">$${totalUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
-            <div>KRW 합계: <span id="quoteTotalKrw" class="text-indigo-900 font-black">₩${Math.round(totalKrw).toLocaleString()}</span></div>
+          <div class="bg-white rounded-lg border border-emerald-200/80 px-2.5 py-1.5 flex items-center justify-between gap-1">
+            <span class="text-[10px] font-bold text-emerald-700">USD 합계</span>
+            <span id="quoteTotalUsd" class="font-mono text-xs font-black text-emerald-700 truncate">$${totalUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+          </div>
+          <div class="bg-white rounded-lg border border-indigo-200/80 px-2.5 py-1.5 flex items-center justify-between gap-1">
+            <span class="text-[10px] font-bold text-indigo-700">KRW 합계</span>
+            <span id="quoteTotalKrw" class="font-mono text-xs font-black text-indigo-900 truncate">₩${Math.round(totalKrw).toLocaleString()}</span>
           </div>
         </div>
       </div>

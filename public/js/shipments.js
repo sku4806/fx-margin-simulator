@@ -466,22 +466,31 @@ export function renderShipmentsView(containerId = "shipmentsSection") {
         </div>
       </div>
 
-      <!-- 요약 바 (Grand Summaries + Commission KPI) -->
-      <div class="bg-amber-50/90 border border-amber-200 rounded-xl p-3 text-xs font-mono font-bold text-slate-800 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 shadow-xs">
-        <div class="flex items-center justify-between sm:justify-start gap-2">
-          <span class="text-amber-900 font-sans font-black text-xs sm:text-sm">🚚 SHIPPED INFO GRAND SUMMARIES</span>
-          <span id="shipmentSummaryCount" class="text-slate-600 font-sans font-bold text-xs bg-white/70 px-2 py-0.5 rounded-full border border-amber-200">${totalCount.toLocaleString()}건 (Comm ${commCount.toLocaleString()})</span>
+      <!-- 요약 바 (모던 KPI 지표 스트립) -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 bg-slate-50/90 border border-slate-200 rounded-xl p-2.5 shadow-2xs">
+        <div class="bg-white rounded-lg border border-slate-200/80 px-3 py-2 flex flex-col justify-between">
+          <span class="text-[10px] font-bold text-slate-500 flex items-center gap-1">🚚 출하 요약</span>
+          <span id="shipmentSummaryCount" class="text-xs font-black text-slate-900 mt-0.5 truncate">${totalCount.toLocaleString()}건 <span class="text-[10px] text-violet-700 font-bold">(Comm ${commCount.toLocaleString()})</span></span>
         </div>
-        <div class="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-1.5 sm:gap-3.5 text-xs font-mono">
-          <div class="flex justify-between sm:block"><span>총 출하수량:</span> <span id="shipmentSumQty" class="text-indigo-900 font-black text-sm">${totalQty.toLocaleString()} EA</span></div>
-          <span class="text-slate-300 hidden sm:inline">|</span>
-          <div class="flex justify-between sm:block"><span>총 외화금액:</span> <span id="shipmentSumUsd" class="text-blue-700 font-black text-sm">$${totalUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
-          <span class="text-slate-300 hidden sm:inline">|</span>
-          <div class="flex justify-between sm:block"><span class="text-violet-800">💎 커미션:</span> <span id="shipmentSumComm" class="text-violet-700 font-black text-sm">$${totalCommUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
-          <span class="text-slate-300 hidden sm:inline">|</span>
-          <div class="flex justify-between sm:block"><span class="text-rose-700">미입금 커미션:</span> <span id="shipmentSumUnpaidComm" class="text-rose-600 font-black text-sm">$${unpaidCommUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
-          <span class="text-slate-300 hidden sm:inline">|</span>
-          <div class="flex justify-between sm:block"><span>원화 환산(@${currentFxRate.toLocaleString()}):</span> <span id="shipmentSumKrw" class="text-slate-700 font-black text-sm">₩${Math.round(totalKrw).toLocaleString()}</span></div>
+        <div class="bg-white rounded-lg border border-slate-200/80 px-3 py-2 flex flex-col justify-between">
+          <span class="text-[10px] font-bold text-slate-500">총 출하수량</span>
+          <span id="shipmentSumQty" class="font-mono text-sm font-black text-indigo-900 mt-0.5 truncate">${totalQty.toLocaleString()} EA</span>
+        </div>
+        <div class="bg-white rounded-lg border border-slate-200/80 px-3 py-2 flex flex-col justify-between">
+          <span class="text-[10px] font-bold text-slate-500">총 외화금액</span>
+          <span id="shipmentSumUsd" class="font-mono text-sm font-black text-blue-700 mt-0.5 truncate">$${totalUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+        </div>
+        <div class="bg-white rounded-lg border border-violet-200/80 px-3 py-2 flex flex-col justify-between">
+          <span class="text-[10px] font-bold text-violet-700">💎 커미션 합계</span>
+          <span id="shipmentSumComm" class="font-mono text-sm font-black text-violet-700 mt-0.5 truncate">$${totalCommUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+        </div>
+        <div class="bg-white rounded-lg border border-rose-200/80 px-3 py-2 flex flex-col justify-between">
+          <span class="text-[10px] font-bold text-rose-700">미입금 커미션</span>
+          <span id="shipmentSumUnpaidComm" class="font-mono text-sm font-black text-rose-600 mt-0.5 truncate">$${unpaidCommUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+        </div>
+        <div class="bg-white rounded-lg border border-slate-200/80 px-3 py-2 flex flex-col justify-between">
+          <span class="text-[10px] font-bold text-slate-500">원화 환산 (@${currentFxRate.toLocaleString()})</span>
+          <span id="shipmentSumKrw" class="font-mono text-sm font-black text-slate-800 mt-0.5 truncate">₩${Math.round(totalKrw).toLocaleString()}</span>
         </div>
       </div>
 
