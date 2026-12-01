@@ -3192,7 +3192,7 @@ window.openItemDrawer = function (item) {
     }
   });
 
-  drawer.classList.remove('translate-x-full');
+  drawer.classList.remove('hidden', 'translate-x-full');
   drawer.style.transform = 'translateX(0)';
 
   // 📦 세일즈 마스터 확장 상세(최초입고량·출하스케줄·패킹/Lot) 지연 로딩
@@ -3509,8 +3509,13 @@ document.addEventListener('keydown', (e) => {
       return;
     }
     const drawer = document.getElementById('itemDetailDrawer');
-    if (drawer && !drawer.classList.contains('hidden')) {
-      drawer.classList.add('hidden');
+    if (drawer && !drawer.classList.contains('hidden') && !drawer.classList.contains('translate-x-full')) {
+      if (typeof window.closeItemDrawer === 'function') {
+        window.closeItemDrawer();
+      } else {
+        drawer.classList.add('translate-x-full');
+        drawer.style.transform = 'translateX(100%)';
+      }
     }
   } else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
     const tag = document.activeElement?.tagName;
