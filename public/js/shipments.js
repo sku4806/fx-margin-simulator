@@ -508,7 +508,7 @@ export function renderShipmentsView(containerId = "shipmentsSection") {
               <th class="py-2.5 px-2 text-right whitespace-nowrap w-24 text-violet-800">💎 COMM($/%)</th>
               <th class="py-2.5 px-2 text-center whitespace-nowrap w-20 text-violet-800">정산상태</th>
               <th class="py-2.5 px-2 text-center whitespace-nowrap w-16">담당자</th>
-              <th class="py-2.5 px-2 text-center whitespace-nowrap w-28 no-print">문서</th>
+              <th class="py-2.5 px-2 text-center whitespace-nowrap w-36 no-print">문서</th>
             </tr>
           </thead>
           <tbody id="shipmentTableBody" class="divide-y divide-slate-100 font-medium bg-white text-slate-700">
