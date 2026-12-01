@@ -21,7 +21,20 @@
     .font-mono, input[type="number"], td.text-right, th.text-right {
       font-variant-numeric: tabular-nums;
     }
-    input, select, button { -webkit-tap-highlight-color: transparent; }
+    input, select, button {
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+    }
+    button:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+    input:focus, select:focus {
+      outline: none;
+      box-shadow: 0 0 0 2.5px rgba(99, 102, 241, 0.18);
+    }
+    table thead th {
+      letter-spacing: 0.02em;
+    }
     .word-keep { word-break: keep-all; }
     /* 🚀 대용량 테이블 스크롤 가속 및 가독성 통일 (은은한 Zebra & 호버) */
     tbody tr {
@@ -98,7 +111,7 @@
 </style>
 
 </head>
-<body class="bg-slate-100 text-slate-800 p-2 sm:p-5 md:p-6 min-h-screen font-sans antialiased">
+<body class="bg-[#f4f6fa] text-slate-800 p-2 sm:p-5 md:p-6 min-h-screen font-sans antialiased">
   <div class="max-w-[1400px] mx-auto space-y-3 sm:space-y-4">
     
     <!-- 1. 헤더 -->

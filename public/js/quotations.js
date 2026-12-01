@@ -462,71 +462,71 @@ export function renderQuotationsView(containerId = 'quotationsSection') {
       
       <!-- 1. 레거시 세일즈 마스터 스타일 헤더 바 (올리브/그린 테마) -->
       <div class="rounded-xl overflow-hidden shadow-sm border border-[#4d5e33]">
-        <div class="bg-[#5b6f3c] text-white p-3 sm:p-4 space-y-2.5">
+        <div class="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white p-3.5 sm:p-4 space-y-2.5">
           <!-- 상단 1행: 타이틀 및 주요 액션 버튼 -->
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5">
-              <span class="text-xl">📋</span>
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-lg shrink-0">📋</div>
               <div>
                 <div class="flex items-center gap-2">
                   <h2 class="text-base sm:text-lg font-black tracking-wide uppercase font-sans text-white">QUOTATION LIST</h2>
-                  <span class="text-[9px] bg-lime-400/20 text-lime-200 border border-lime-400/30 px-1.5 py-0.2 rounded font-bold">MS-SQL 연동</span>
+                  <span class="text-[9px] bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 px-1.5 py-0.2 rounded-full font-bold">MS-SQL 연동</span>
                 </div>
-                <p class="text-[10px] text-lime-100 font-medium">세일즈 마스터 연동 견적 이력 및 BSK 견적서 재발행</p>
+                <p class="text-[10px] text-slate-300 font-medium">세일즈 마스터 연동 견적 이력 및 BSK 견적서 재발행</p>
               </div>
             </div>
 
             <!-- 우측 액션 버튼군 (모바일 2열 그리드 / 데스크톱 인라인) -->
             <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
               ${(typeof window.isCsOrAdminUser === 'function' && window.isCsOrAdminUser()) ? `
-                <button type="button" onclick="window.openQuotationCrudModal && window.openQuotationCrudModal(null)" class="h-9 sm:h-8 px-2.5 sm:px-3 bg-lime-300 hover:bg-lime-200 text-slate-900 font-black text-xs rounded-lg shadow-xs transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap" title="신규 견적 내역 직접 등록">
+                <button type="button" onclick="window.openQuotationCrudModal && window.openQuotationCrudModal(null)" class="h-9 sm:h-8 px-2.5 sm:px-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-lg shadow-xs transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap" title="신규 견적 내역 직접 등록">
                   <span>➕</span> 신규 견적
                 </button>
               ` : ''}
-              <button id="btnSearchQuotes" class="h-9 sm:h-8 px-2.5 sm:px-3 bg-white text-[#3f4f26] font-black text-xs rounded-lg hover:bg-lime-50 shadow-xs transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap">
+              <button id="btnSearchQuotes" class="h-9 sm:h-8 px-2.5 sm:px-3 bg-white text-slate-900 font-black text-xs rounded-lg hover:bg-slate-100 shadow-xs transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap">
                 <span>🔍</span> 검색
               </button>
-              <button id="btnQuoteReport" class="h-9 sm:h-8 px-2.5 sm:px-3 bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-xs rounded-lg shadow-xs transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap" title="선택된 견적서 상세 확인 및 BSK 공식 견적서(A4/PDF) 재발행">
+              <button id="btnQuoteReport" class="h-9 sm:h-8 px-2.5 sm:px-3 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs rounded-lg shadow-xs transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap" title="선택된 견적서 상세 확인 및 BSK 공식 견적서(A4/PDF) 재발행">
                 <span>📄</span> 견적서 조회
               </button>
-              <button id="btnQuoteExcelExport" class="h-9 sm:h-8 px-2.5 bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs rounded-lg shadow-xs transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap">
+              <button id="btnQuoteExcelExport" class="h-9 sm:h-8 px-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg shadow-xs transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap">
                 <span>📥</span> Excel
               </button>
             </div>
           </div>
 
           <!-- 하단 2행: 통합 필터 툴바 (모바일 넘침 완전 방지) -->
-          <div class="bg-black/20 p-2 rounded-lg flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 text-xs">
+          <div class="bg-white/10 border border-white/10 p-2 rounded-xl flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 text-xs">
             <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <!-- 퀵 날짜 프리셋 버튼군 -->
-              <div class="flex items-center justify-between sm:justify-start gap-0.5 bg-[#44542c] p-0.5 rounded-lg border border-lime-500/30 overflow-x-auto scrollbar-none">
+              <div class="flex items-center justify-between sm:justify-start gap-0.5 bg-slate-950/50 p-0.5 rounded-lg border border-white/15 overflow-x-auto scrollbar-none">
                 <button type="button" onclick="window.setQuoteDatePreset('1M')" 
-                        class="flex-1 sm:flex-none px-2.5 py-1 sm:py-0.5 rounded text-[11px] sm:text-[10px] font-bold transition-colors whitespace-nowrap ${currentPreset === '1M' ? 'bg-amber-400 text-slate-900 shadow-xs' : 'text-lime-200 hover:bg-[#384623]'}">1개월</button>
+                        class="flex-1 sm:flex-none px-2.5 py-1 sm:py-0.5 rounded text-[11px] sm:text-[10px] font-bold transition-colors whitespace-nowrap ${currentPreset === '1M' ? 'bg-amber-400 text-slate-950 shadow-xs' : 'text-slate-200 hover:bg-white/10'}">1개월</button>
                 <button type="button" onclick="window.setQuoteDatePreset('3M')" 
-                        class="flex-1 sm:flex-none px-2.5 py-1 sm:py-0.5 rounded text-[11px] sm:text-[10px] font-bold transition-colors whitespace-nowrap ${currentPreset === '3M' ? 'bg-amber-400 text-slate-900 shadow-xs' : 'text-lime-200 hover:bg-[#384623]'}">3개월</button>
+                        class="flex-1 sm:flex-none px-2.5 py-1 sm:py-0.5 rounded text-[11px] sm:text-[10px] font-bold transition-colors whitespace-nowrap ${currentPreset === '3M' ? 'bg-amber-400 text-slate-950 shadow-xs' : 'text-slate-200 hover:bg-white/10'}">3개월</button>
                 <button type="button" onclick="window.setQuoteDatePreset('6M')" 
-                        class="flex-1 sm:flex-none px-2.5 py-1 sm:py-0.5 rounded text-[11px] sm:text-[10px] font-bold transition-colors whitespace-nowrap ${currentPreset === '6M' ? 'bg-amber-400 text-slate-900 shadow-xs' : 'text-lime-200 hover:bg-[#384623]'}">6개월</button>
+                        class="flex-1 sm:flex-none px-2.5 py-1 sm:py-0.5 rounded text-[11px] sm:text-[10px] font-bold transition-colors whitespace-nowrap ${currentPreset === '6M' ? 'bg-amber-400 text-slate-950 shadow-xs' : 'text-slate-200 hover:bg-white/10'}">6개월</button>
                 <button type="button" onclick="window.setQuoteDatePreset('1Y')" 
-                        class="flex-1 sm:flex-none px-2.5 py-1 sm:py-0.5 rounded text-[11px] sm:text-[10px] font-bold transition-colors whitespace-nowrap ${currentPreset === '1Y' ? 'bg-amber-400 text-slate-900 shadow-xs' : 'text-lime-200 hover:bg-[#384623]'}">1년</button>
+                        class="flex-1 sm:flex-none px-2.5 py-1 sm:py-0.5 rounded text-[11px] sm:text-[10px] font-bold transition-colors whitespace-nowrap ${currentPreset === '1Y' ? 'bg-amber-400 text-slate-950 shadow-xs' : 'text-slate-200 hover:bg-white/10'}">1년</button>
                 <button type="button" onclick="window.setQuoteDatePreset('ALL')" 
-                        class="flex-1 sm:flex-none px-2.5 py-1 sm:py-0.5 rounded text-[11px] sm:text-[10px] font-bold transition-colors whitespace-nowrap ${currentPreset === 'ALL' ? 'bg-amber-400 text-slate-900 shadow-xs' : 'text-lime-200 hover:bg-[#384623]'}">전체</button>
+                        class="flex-1 sm:flex-none px-2.5 py-1 sm:py-0.5 rounded text-[11px] sm:text-[10px] font-bold transition-colors whitespace-nowrap ${currentPreset === 'ALL' ? 'bg-amber-400 text-slate-950 shadow-xs' : 'text-slate-200 hover:bg-white/10'}">전체</button>
               </div>
 
               <!-- DATE 필터 (모바일 2열 깔끔 배치) -->
-              <div class="flex flex-col sm:flex-row sm:items-center gap-1 bg-[#4d5e33] px-2 py-1.5 sm:py-1 rounded-lg border border-lime-500/30 w-full sm:w-auto">
-                <span class="text-[10px] font-bold text-lime-200 tracking-wider whitespace-nowrap shrink-0">기간:</span>
+              <div class="flex flex-col sm:flex-row sm:items-center gap-1 bg-slate-950/40 px-2 py-1.5 sm:py-1 rounded-lg border border-white/15 w-full sm:w-auto">
+                <span class="text-[10px] font-bold text-slate-300 tracking-wider whitespace-nowrap shrink-0">기간:</span>
                 <div class="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-1 w-full sm:w-auto">
                   <input type="date" id="quoteStartDate" value="${currentStartDate}" 
                          class="w-full min-w-0 bg-white text-slate-800 text-[11px] px-1.5 py-1 sm:py-0.5 rounded border border-slate-300 font-mono outline-none">
-                  <span class="text-lime-200 text-[10px] text-center">~</span>
+                  <span class="text-slate-300 text-[10px] text-center">~</span>
                   <input type="date" id="quoteEndDate" value="${currentEndDate}" 
                          class="w-full min-w-0 bg-white text-slate-800 text-[11px] px-1.5 py-1 sm:py-0.5 rounded border border-slate-300 font-mono outline-none">
                 </div>
               </div>
 
               <!-- MFG 드롭다운 필터 -->
-              <div class="flex items-center gap-1.5 bg-[#4d5e33] px-2 py-1.5 sm:py-1 rounded-lg border border-lime-500/30 w-full sm:w-auto">
-                <span class="text-[10px] font-bold text-lime-200 tracking-wider whitespace-nowrap shrink-0">제조사:</span>
+              <div class="flex items-center gap-1.5 bg-slate-950/40 px-2 py-1.5 sm:py-1 rounded-lg border border-white/15 w-full sm:w-auto">
+                <span class="text-[10px] font-bold text-slate-300 tracking-wider whitespace-nowrap shrink-0">제조사:</span>
                 <select id="quoteMfgSelect" class="flex-1 sm:flex-none bg-white text-slate-800 text-[11px] px-2 py-1 sm:py-0.5 rounded border border-slate-300 outline-none sm:max-w-[140px]">
                   <option value="" ${currentMfg === '' ? 'selected' : ''}>(전체 MFG)</option>
                   ${cachedMfgs.map(m => `<option value="${m}" ${currentMfg === m ? 'selected' : ''}>${m}</option>`).join('')}
@@ -570,7 +570,7 @@ export function renderQuotationsView(containerId = 'quotationsSection') {
       <!-- 3-B. 데스크톱 견적 데이터 테이블 (hidden md:block) -->
       <div class="hidden md:block overflow-x-auto max-h-[68vh] overflow-y-auto border border-slate-200 rounded-xl shadow-xs">
         <table class="w-full text-left text-xs border-collapse">
-          <thead class="bg-[#f2f4ec] text-[#33401e] border-b border-slate-200 uppercase font-bold sticky top-0 z-10 shadow-xs text-[11px]">
+          <thead class="bg-slate-100/95 text-slate-700 border-b border-slate-200 uppercase font-bold sticky top-0 z-10 shadow-xs text-[11px]">
             <tr>
               <th class="py-2 px-1.5 text-center w-8">
                 <input type="checkbox" id="chkQuoteSelectAll" class="rounded text-[#5b6f3c] focus:ring-0">
@@ -589,7 +589,7 @@ export function renderQuotationsView(containerId = 'quotationsSection') {
               <th class="py-2 px-1.5 text-center whitespace-nowrap w-14">Sales</th>
               <th class="py-2 px-1.5 text-center whitespace-nowrap min-w-[72px]">Delivery</th>
               <th class="hidden 2xl:table-cell py-2 px-2 text-left min-w-[70px]">Application</th>
-              <th class="py-2 px-2 text-center whitespace-nowrap sticky right-0 z-20 bg-[#f2f4ec] shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.08)]">수주 / 출력</th>
+              <th class="py-2 px-2 text-center whitespace-nowrap sticky right-0 z-20 bg-slate-100 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.08)]">수주 / 출력</th>
             </tr>
           </thead>
           <tbody id="quotationTableBody" class="divide-y divide-slate-100 font-medium bg-white text-slate-700">
