@@ -36,6 +36,7 @@ export async function openCustomerMasterModal(initialTab = 'customers') {
     };
     document.body.appendChild(modal);
   }
+  modal.classList.remove('hidden');
 
   const canEdit = canModifyMaster();
 
@@ -1128,6 +1129,7 @@ export async function openCustomer360Modal(customerName, cid = null) {
     };
     document.body.appendChild(modal);
   }
+  modal.classList.remove('hidden');
   modal.classList.remove('hidden');
   renderCustomer360Modal();
 

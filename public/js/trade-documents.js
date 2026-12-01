@@ -51,6 +51,7 @@ export function openInvoiceModal(item) {
     modal.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[99999] flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
     document.body.appendChild(modal);
   }
+  modal.classList.remove('hidden');
 
   const todayStr = new Date().toISOString().slice(0, 10);
   const shipDate = item.ship_date || item.order_date || item.shipped_date || item.entry_date || todayStr;
@@ -211,6 +212,7 @@ export function openPackingListModal(item) {
     modal.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[99999] flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
     document.body.appendChild(modal);
   }
+  modal.classList.remove('hidden');
 
   const todayStr = new Date().toISOString().slice(0, 10);
   const shipDate = item.ship_date || item.order_date || item.shipped_date || item.entry_date || todayStr;
@@ -348,6 +350,7 @@ export function openStatementOfAccountModal(customerName, items = []) {
     };
     document.body.appendChild(modal);
   }
+  modal.classList.remove('hidden');
 
   const today = new Date();
   const dateStr = `${today.getFullYear()}년 ${String(today.getMonth() + 1).padStart(2, '0')}월 ${String(today.getDate()).padStart(2, '0')}일`;

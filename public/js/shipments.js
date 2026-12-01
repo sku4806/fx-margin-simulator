@@ -1540,6 +1540,7 @@ export function openShipmentCrudModal(item = null) {
     modal.onclick = (e) => { if (e.target === modal) modal.classList.add('hidden'); };
     document.body.appendChild(modal);
   }
+  modal.classList.remove('hidden');
 
   const todayStr = new Date().toISOString().slice(0, 10);
   const esc = (v) => String(v ?? '').replace(/"/g, '&quot;');
@@ -1787,6 +1788,7 @@ export function openSubLedgerCrudModal(kind = 'borrow', item = null) {
     modal.onclick = (e) => { if (e.target === modal) modal.classList.add('hidden'); };
     document.body.appendChild(modal);
   }
+  modal.classList.remove('hidden');
 
   const fieldsHtml = kind === 'borrow' ? `
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">

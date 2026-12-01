@@ -1338,6 +1338,7 @@ export function openQuotationCrudModal(item = null) {
     modal.onclick = (e) => { if (e.target === modal) modal.classList.add('hidden'); };
     document.body.appendChild(modal);
   }
+  modal.classList.remove('hidden');
 
   const todayStr = new Date().toISOString().slice(0, 10);
   const esc = (v) => String(v ?? '').replace(/"/g, '&quot;');
