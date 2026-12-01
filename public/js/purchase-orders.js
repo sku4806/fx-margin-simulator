@@ -111,6 +111,10 @@ export async function openPurchaseOrdersModal(initialStatus = 'PO') {
                     class="shrink-0 px-2.5 sm:px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-900 text-[11px] sm:text-xs font-black rounded-lg shadow-sm flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap">
               <span>➕</span> 직접 발주
             </button>
+            <button type="button" onclick="window.openPhase2CrudModal && window.openPhase2CrudModal(activePoMainTab === 'remittances' ? 'remittance' : 'charge', null)" 
+                    class="shrink-0 px-2.5 sm:px-3 py-1.5 bg-teal-400 hover:bg-teal-300 text-slate-950 text-[11px] sm:text-xs font-black rounded-lg shadow-sm flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap">
+              <span>➕</span> 통관·송금 등록
+            </button>
           ` : ''}
           <button type="button" id="poNewRequisitionBtn" onclick="window.goToNewPurchaseRequisition && window.goToNewPurchaseRequisition()" 
                   class="shrink-0 px-2.5 sm:px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] sm:text-xs font-bold rounded-lg shadow-sm flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap">
@@ -428,9 +432,12 @@ async function loadImportChargesData() {
                 ${c.overhead_pct > 0 ? `<span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 font-mono font-black text-[10px]">+${c.overhead_pct}%</span>` : '-'}
               </td>
               <td class="py-2 px-2.5 text-center whitespace-nowrap sticky right-0 bg-white">
-                <button type="button" onclick="window.applyImportChargeToCalculator(${idx})" class="px-2 py-1 rounded bg-teal-600 hover:bg-teal-700 text-white font-bold text-[10px] shadow-2xs cursor-pointer" title="이 통관 건의 실비를 부대비용 자동배부 계산기에 즉시 반영">
-                  🧮 계산기 반영
-                </button>
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" onclick="window.applyImportChargeToCalculator(${idx})" class="px-2 py-1 rounded bg-teal-600 hover:bg-teal-700 text-white font-bold text-[10px] shadow-2xs cursor-pointer" title="이 통관 건의 실비를 부대비용 자동배부 계산기에 즉시 반영">
+                    🧮 계산기 반영
+                  </button>
+                  ${c.is_web ? `<button type="button" onclick="window.openPhase2CrudModal('charge', ${idx})" class="px-1.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded text-[10px] font-bold cursor-pointer">✏️</button><button type="button" onclick="window.deletePhase2Record('charge', '${escPo(c.id)}')" class="px-1.5 py-1 bg-rose-50 text-rose-600 border border-rose-200 rounded text-[10px] font-bold cursor-pointer">🗑️</button>` : ''}
+                </div>
               </td>
             </tr>
           `).join('')}
@@ -526,7 +533,10 @@ async function loadRemittancesData() {
               <td class="py-2 px-2.5 text-right font-mono text-slate-600 whitespace-nowrap">₩${(r.exrate || 0).toLocaleString()}</td>
               <td class="py-2 px-3 text-right font-mono font-black text-indigo-950 whitespace-nowrap">₩${Math.round(r.krw_amount || 0).toLocaleString()}</td>
               <td class="py-2 px-2.5 text-center font-semibold text-slate-600 whitespace-nowrap">${escPo(r.input_person || '-')}</td>
-              <td class="py-2 px-3 text-slate-500 truncate max-w-[180px]" title="${escPo(r.remark)}">${escPo(r.remark || '-')}</td>
+              <td class="py-2 px-3 text-slate-500 truncate max-w-[180px]" title="${escPo(r.remark)}">
+                ${escPo(r.remark || '-')}
+                ${r.is_web ? `<span class="ml-1 inline-flex gap-1"><button type="button" onclick="window.openPhase2CrudModal('remittance', ${idx})" class="px-1 py-0.2 bg-blue-50 text-blue-700 border border-blue-200 rounded text-[9px] font-bold cursor-pointer">✏️</button><button type="button" onclick="window.deletePhase2Record('remittance', '${escPo(r.id)}')" class="px-1 py-0.2 bg-rose-50 text-rose-600 border border-rose-200 rounded text-[9px] font-bold cursor-pointer">🗑️</button></span>` : ''}
+              </td>
             </tr>
           `).join('')}
         </tbody>
@@ -1236,4 +1246,111 @@ window.receivePoByIdx = async function(idx) {
   } catch (err) {
     alert('입고 완료 처리 오류: ' + err.message);
   }
+};
+
+// ========================================================
+// 🛃 수입 통관·부대비용 & 💸 해외 송금(T/T) 웹 클라우드 CRUD 모달
+// ========================================================
+window.openPhase2CrudModal = function(kind = 'charge', idxOrNull = null) {
+  const isRemit = kind === 'remittance';
+  const item = (idxOrNull !== null && idxOrNull !== undefined)
+    ? (isRemit ? cachedRemittances[idxOrNull] : cachedImportCharges[idxOrNull])
+    : null;
+  let modal = document.getElementById('phase2CrudModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'phase2CrudModal';
+    modal.className = 'fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[99996] flex items-center justify-center p-3 overflow-y-auto';
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.add('hidden'); };
+    document.body.appendChild(modal);
+  }
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const it = item || {};
+  modal.innerHTML = `
+    <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto" onclick="event.stopPropagation()">
+      <div class="bg-gradient-to-r from-slate-800 to-teal-800 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="text-sm font-black">${item ? '✏️' : '➕'} ${isRemit ? '해외 송금 T/T 내역' : '수입 통관 · B/L · 부대비용'} ${item ? '수정' : '등록'}</h3>
+        <button type="button" onclick="document.getElementById('phase2CrudModal').classList.add('hidden')" class="text-white/80 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">${isRemit ? '송금일자 *' : '통관일자 *'}</label>
+          <input type="date" id="p2Date" value="${escPo((it.remittance_dt || it.in_date || todayStr).slice(0, 10))}" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">${isRemit ? '제조사 (MFG) *' : '공급사 (Supp) *'}</label>
+          <input type="text" id="p2Party" value="${escPo(it.mfg || it.supp || '')}" placeholder="예: ISSI, ESMT" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-bold outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">${isRemit ? 'T/T 번호' : 'B/L · AWB 번호'}</label>
+          <input type="text" id="p2RefNo" value="${escPo(it.tt_no || it.bl_no || '')}" placeholder="${isRemit ? '0455-OTT-...' : 'AWB / B/L No'}" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">${isRemit ? '통화 (USD/EUR)' : '포워더 (DHL 등)'}</label>
+          <input type="text" id="p2Sub" value="${escPo(isRemit ? (it.currency || 'USD') : (it.forwarder || 'DHL'))}" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">${isRemit ? '송금액 (외화)' : '특송/운임 합계 (₩)'}</label>
+          <input type="number" step="0.01" id="p2Val1" value="${Number(isRemit ? (it.remittance || 0) : ((it.awb_fee || 0) + (it.freight || 0)))}" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono font-bold outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">${isRemit ? '물품 원가 (외화)' : '관세 (₩)'}</label>
+          <input type="number" step="0.01" id="p2Val2" value="${Number(isRemit ? (it.commodity_cost || 0) : (it.duty || 0))}" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">적용 환율 (₩)</label>
+          <input type="number" step="0.1" id="p2Rate" value="${Number(it.exrate || it.rate || (typeof window.getLiveFxRate === 'function' ? window.getLiveFxRate() : 1350))}" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">${isRemit ? '담당자 / 비고' : '총 부대비용 (₩)'}</label>
+          <input type="${isRemit ? 'text' : 'number'}" id="p2Extra" value="${isRemit ? escPo(it.remark || '') : Number(it.charge || 0)}" placeholder="${isRemit ? '메모' : '총 부대비용 합계'}" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono outline-none">
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('phase2CrudModal').classList.add('hidden')" class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-lg cursor-pointer">취소</button>
+        <button type="button" id="btnSavePhase2" class="px-5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-black text-xs rounded-lg cursor-pointer">💾 저장</button>
+      </div>
+    </div>
+  `;
+  modal.classList.remove('hidden');
+  document.getElementById('btnSavePhase2').onclick = async () => {
+    const dt = document.getElementById('p2Date')?.value || todayStr;
+    const party = document.getElementById('p2Party')?.value.trim() || '';
+    if (!party) return alert(`${isRemit ? '제조사' : '공급사'}를 입력해 주세요.`);
+    const refNo = document.getElementById('p2RefNo')?.value.trim() || '';
+    const sub = document.getElementById('p2Sub')?.value.trim() || '';
+    const v1 = parseFloat(document.getElementById('p2Val1')?.value || '0') || 0;
+    const v2 = parseFloat(document.getElementById('p2Val2')?.value || '0') || 0;
+    const rate = parseFloat(document.getElementById('p2Rate')?.value || '1350') || 1350;
+    const extraRaw = document.getElementById('p2Extra')?.value || '';
+
+    const payload = isRemit ? {
+      remittance_dt: dt, mfg: party, tt_no: refNo, currency: sub || 'USD',
+      remittance: v1, commodity_cost: v2, exrate: rate,
+      krw_amount: Math.round(v1 * rate), input_person: 'WEB', remark: String(extraRaw).trim(),
+    } : {
+      in_date: dt, supp: party, bl_no: refNo, forwarder: sub || 'DHL',
+      awb_fee: v1, freight: 0, duty: v2, rate,
+      charge: parseFloat(extraRaw || '0') || (v1 + v2),
+      vat: 0, overhead_pct: 0, origin: '-', weight: 0,
+    };
+    const ep = isRemit ? '/api/remittances' : '/api/import-charges';
+    const url = item ? `${ep}/${encodeURIComponent(item.id)}` : ep;
+    const res = await fetch(url, { method: item ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const d = await res.json();
+    if (!res.ok || d.status !== 'success') return alert('저장 실패: ' + (d.detail || '오류'));
+    modal.classList.add('hidden');
+    if (isRemit) await loadRemittancesData();
+    else await loadImportChargesData();
+  };
+};
+
+window.deletePhase2Record = async function(kind, id) {
+  if (!confirm('이 웹 등록 내역을 삭제하시겠습니까?')) return;
+  const ep = kind === 'remittance' ? '/api/remittances' : '/api/import-charges';
+  const res = await fetch(`${ep}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  const d = await res.json();
+  if (!res.ok || d.status !== 'success') return alert('삭제 실패: ' + (d.detail || '오류'));
+  if (kind === 'remittance') await loadRemittancesData();
+  else await loadImportChargesData();
 };

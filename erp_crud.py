@@ -15,7 +15,7 @@ import time
 import datetime
 from concurrent.futures import ThreadPoolExecutor
 from typing import Optional, List, Dict, Any
-from fastapi import HTTPException
+from fastapi import HTTPException, Body
 from pydantic import BaseModel
 from http_pool import get_http_session
 
@@ -1530,36 +1530,173 @@ def register_crud_routes(app):
     def api_delete_sales_memo(memo_id: str):
         return delete_cloud_sales_memo(memo_id)
 
-    # 7. Phase 1 확장 조회 API (복수 담당자 · 매입처 · 지정 포워더 · 재고상세 · 대여/RMA/손실)
+    # 7. Phase 1 확장 조회 + 클라우드 CRUD API (복수 담당자 · 매입처 · 지정 포워더 · 재고상세 · 대여/RMA/손실)
+    def _cloud_list(action_type: str, query: Optional[str] = None, limit: int = 300) -> List[Dict[str, Any]]:
+        params = [
+            ("select", "id,part_name,user_email,details,created_at"),
+            ("action_type", f"eq.{action_type}"),
+            ("order", "id.desc"),
+            ("limit", str(limit)),
+        ]
+        try:
+            res = requests.get(_sb_url("inventory_audit_logs"), headers=_sb_headers(prefer=""), params=params, timeout=5)
+            if res.status_code != 200:
+                return []
+            q_low = (query or "").strip().lower()
+            out = []
+            for row in res.json() or []:
+                try:
+                    d = json.loads(row.get("details") or "{}")
+                except Exception:
+                    d = {}
+                d["id"] = f"CLOUD-{row['id']}"
+                d["idx"] = f"CLOUD-{row['id']}"
+                d["cloud_id"] = row["id"]
+                d["source"] = "CLOUD"
+                d["is_web"] = True
+                if q_low:
+                    hay = " ".join(str(v) for v in d.values()).lower()
+                    if q_low not in hay:
+                        continue
+                out.append(d)
+            return out
+        except Exception:
+            return []
+
+    def _cloud_create(action_type: str, part_name: str, user_email: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        payload = {
+            "part_name": (part_name or "-")[:120],
+            "action_type": action_type,
+            "user_email": (user_email or "BSK")[:100],
+            "details": json.dumps(data, ensure_ascii=False),
+        }
+        res = requests.post(_sb_url("inventory_audit_logs"), headers=_sb_headers(), json=payload, timeout=6)
+        if res.status_code not in (200, 201):
+            raise HTTPException(status_code=500, detail=f"{action_type} 등록 실패: {res.text[:200]}")
+        created = (res.json() or [{}])[0]
+        return {"status": "success", "id": f"CLOUD-{created.get('id', '')}", "item": {**data, "id": f"CLOUD-{created.get('id', '')}", "source": "CLOUD", "is_web": True}}
+
+    def _cloud_update(action_type: str, record_id: str, part_name: str, user_email: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        clean_id = str(record_id).replace("CLOUD-", "").strip()
+        if not clean_id.isdigit():
+            raise HTTPException(status_code=400, detail="웹 클라우드에서 등록된 항목만 수정할 수 있습니다.")
+        patch_body = {
+            "part_name": (part_name or "-")[:120],
+            "user_email": (user_email or "BSK")[:100],
+            "details": json.dumps(data, ensure_ascii=False),
+        }
+        res = requests.patch(f"{_sb_url('inventory_audit_logs')}?id=eq.{clean_id}&action_type=eq.{action_type}", headers=_sb_headers(), json=patch_body, timeout=6)
+        if res.status_code not in (200, 204):
+            raise HTTPException(status_code=500, detail=f"{action_type} 수정 실패: {res.text[:200]}")
+        return {"status": "success", "id": record_id}
+
+    def _cloud_delete(action_type: str, record_id: str) -> Dict[str, Any]:
+        clean_id = str(record_id).replace("CLOUD-", "").strip()
+        if not clean_id.isdigit():
+            raise HTTPException(status_code=400, detail="웹 클라우드에서 등록된 항목만 삭제할 수 있습니다.")
+        res = requests.delete(f"{_sb_url('inventory_audit_logs')}?id=eq.{clean_id}&action_type=eq.{action_type}", headers=_sb_headers(), timeout=6)
+        if res.status_code not in (200, 204):
+            raise HTTPException(status_code=500, detail=f"{action_type} 삭제 실패: {res.text[:200]}")
+        return {"status": "success", "deleted_id": record_id}
+
     @app.get("/api/customers/contacts")
     def api_list_customer_contacts(cid: Optional[int] = None, query: Optional[str] = None, limit: int = 500):
         import legacy_mssql
-        items = legacy_mssql.query_customer_contacts(cid=cid, query=query, limit=limit)
+        cloud = _cloud_list("WEB_CONTACT", query=query, limit=limit)
+        if cid is not None:
+            cloud = [c for c in cloud if str(c.get("cid", "")) == str(cid)]
+        legacy = legacy_mssql.query_customer_contacts(cid=cid, query=query, limit=limit)
+        items = cloud + legacy
         return {"status": "success", "total": len(items), "items": items}
+
+    @app.post("/api/customers/contacts")
+    def api_create_contact(data: Dict[str, Any] = Body(...)):
+        return _cloud_create("WEB_CONTACT", data.get("name") or "-", "CONTACT", data)
+
+    @app.put("/api/customers/contacts/{record_id}")
+    def api_update_contact(record_id: str, data: Dict[str, Any] = Body(...)):
+        return _cloud_update("WEB_CONTACT", record_id, data.get("name") or "-", "CONTACT", data)
+
+    @app.delete("/api/customers/contacts/{record_id}")
+    def api_delete_contact(record_id: str):
+        return _cloud_delete("WEB_CONTACT", record_id)
 
     @app.get("/api/customers/contact-counts")
     def api_customer_contact_counts():
         import legacy_mssql
-        counts = legacy_mssql.query_contact_counts()
+        counts = dict(legacy_mssql.query_contact_counts() or {})
+        for c in _cloud_list("WEB_CONTACT", limit=500):
+            k = str(c.get("cid") or "")
+            if k:
+                counts[k] = counts.get(k, 0) + 1
         return {"status": "success", "counts": counts}
 
     @app.get("/api/customers/suppliers")
     def api_list_suppliers(query: Optional[str] = None, limit: int = 500):
         import legacy_mssql
-        items = legacy_mssql.query_suppliers(query=query, limit=limit)
+        items = _cloud_list("WEB_SUPPLIER", query=query, limit=limit) + legacy_mssql.query_suppliers(query=query, limit=limit)
         return {"status": "success", "total": len(items), "items": items}
+
+    @app.post("/api/customers/suppliers")
+    def api_create_supplier(data: Dict[str, Any] = Body(...)):
+        return _cloud_create("WEB_SUPPLIER", data.get("cname") or data.get("kname") or "-", "SUPPLIER", data)
+
+    @app.put("/api/customers/suppliers/{record_id}")
+    def api_update_supplier(record_id: str, data: Dict[str, Any] = Body(...)):
+        return _cloud_update("WEB_SUPPLIER", record_id, data.get("cname") or data.get("kname") or "-", "SUPPLIER", data)
+
+    @app.delete("/api/customers/suppliers/{record_id}")
+    def api_delete_supplier(record_id: str):
+        return _cloud_delete("WEB_SUPPLIER", record_id)
 
     @app.get("/api/customers/forwarders")
     def api_list_forwarders(cid: Optional[int] = None, query: Optional[str] = None, limit: int = 500):
         import legacy_mssql
-        items = legacy_mssql.query_forwarders(cid=cid, query=query, limit=limit)
+        cloud = _cloud_list("WEB_FORWARDER", query=query, limit=limit)
+        if cid is not None:
+            cloud = [f for f in cloud if str(f.get("cid", "")) == str(cid)]
+        items = cloud + legacy_mssql.query_forwarders(cid=cid, query=query, limit=limit)
         return {"status": "success", "total": len(items), "items": items}
+
+    @app.post("/api/customers/forwarders")
+    def api_create_forwarder(data: Dict[str, Any] = Body(...)):
+        return _cloud_create("WEB_FORWARDER", data.get("forwarder") or "-", "FORWARDER", data)
+
+    @app.put("/api/customers/forwarders/{record_id}")
+    def api_update_forwarder(record_id: str, data: Dict[str, Any] = Body(...)):
+        return _cloud_update("WEB_FORWARDER", record_id, data.get("forwarder") or "-", "FORWARDER", data)
+
+    @app.delete("/api/customers/forwarders/{record_id}")
+    def api_delete_forwarder(record_id: str):
+        return _cloud_delete("WEB_FORWARDER", record_id)
 
     @app.get("/api/inventory/detail")
     def api_inventory_detail(part_no: str, invoice_no: Optional[str] = None):
         import legacy_mssql
         detail = legacy_mssql.query_inventory_detail(part_no=part_no, invoice_no=invoice_no)
+        p_low = (part_no or "").strip().lower()
+        inv_low = (invoice_no or "").strip().lower()
+        c_scheds = [s for s in _cloud_list("WEB_INV_SCHEDULE", limit=300) if (s.get("part_no") or "").lower() == p_low and (not inv_low or (s.get("invoice_no") or "").lower() == inv_low)]
+        c_packs = [p for p in _cloud_list("WEB_INV_PACKING", limit=300) if (p.get("part_no") or "").lower() == p_low and (not inv_low or (p.get("invoice_no") or "").lower() == inv_low)]
+        detail["schedules"] = c_scheds + (detail.get("schedules") or [])
+        detail["packings"] = c_packs + (detail.get("packings") or [])
         return {"status": "success", "data": detail}
+
+    @app.post("/api/inventory/schedules")
+    def api_create_inv_schedule(data: Dict[str, Any] = Body(...)):
+        return _cloud_create("WEB_INV_SCHEDULE", data.get("part_no") or "-", data.get("sales") or "BSK", data)
+
+    @app.delete("/api/inventory/schedules/{record_id}")
+    def api_delete_inv_schedule(record_id: str):
+        return _cloud_delete("WEB_INV_SCHEDULE", record_id)
+
+    @app.post("/api/inventory/packings")
+    def api_create_inv_packing(data: Dict[str, Any] = Body(...)):
+        return _cloud_create("WEB_INV_PACKING", data.get("part_no") or "-", "PACKING", data)
+
+    @app.delete("/api/inventory/packings/{record_id}")
+    def api_delete_inv_packing(record_id: str):
+        return _cloud_delete("WEB_INV_PACKING", record_id)
 
     @app.get("/api/shipped-info/borrows")
     def api_list_borrows(query: Optional[str] = None, limit: int = 300):
@@ -2053,18 +2190,50 @@ def register_crud_routes(app):
         _CACHED_ACTION_INBOX[cache_key] = {"ts": now_ts, "data": result_payload}
         return result_payload
 
-    # 8. Phase 2 확장 조회 API (수입 통관·B/L·부대비용 DchargeFile & 해외 송금 FinanceFile)
+    # 8. Phase 2 확장 조회 + 클라우드 CRUD API (수입 통관·B/L·부대비용 DchargeFile & 해외 송금 FinanceFile)
     @app.get("/api/import-charges")
     def api_list_import_charges(query: Optional[str] = None, supp: Optional[str] = None, limit: int = 300):
         import legacy_mssql
-        items = legacy_mssql.query_import_charges(query=query, supp=supp, limit=limit)
+        cloud = _cloud_list("WEB_IMPORT_CHARGE", query=query, limit=limit)
+        if supp and supp.strip().upper() not in ("", "ALL"):
+            s_low = supp.strip().lower()
+            cloud = [c for c in cloud if s_low in (c.get("supp") or "").lower()]
+        items = cloud + legacy_mssql.query_import_charges(query=query, supp=supp, limit=limit)
         return {"status": "success", "total": len(items), "items": items}
+
+    @app.post("/api/import-charges")
+    def api_create_import_charge(data: Dict[str, Any] = Body(...)):
+        return _cloud_create("WEB_IMPORT_CHARGE", data.get("bl_no") or data.get("supp") or "-", "IMPORT", data)
+
+    @app.put("/api/import-charges/{record_id}")
+    def api_update_import_charge(record_id: str, data: Dict[str, Any] = Body(...)):
+        return _cloud_update("WEB_IMPORT_CHARGE", record_id, data.get("bl_no") or data.get("supp") or "-", "IMPORT", data)
+
+    @app.delete("/api/import-charges/{record_id}")
+    def api_delete_import_charge(record_id: str):
+        return _cloud_delete("WEB_IMPORT_CHARGE", record_id)
 
     @app.get("/api/remittances")
     def api_list_remittances(query: Optional[str] = None, mfg: Optional[str] = None, limit: int = 300):
         import legacy_mssql
-        items = legacy_mssql.query_remittances(query=query, mfg=mfg, limit=limit)
+        cloud = _cloud_list("WEB_REMITTANCE", query=query, limit=limit)
+        if mfg and mfg.strip().upper() not in ("", "ALL"):
+            m_low = mfg.strip().lower()
+            cloud = [r for r in cloud if m_low in (r.get("mfg") or "").lower()]
+        items = cloud + legacy_mssql.query_remittances(query=query, mfg=mfg, limit=limit)
         return {"status": "success", "total": len(items), "items": items}
+
+    @app.post("/api/remittances")
+    def api_create_remittance(data: Dict[str, Any] = Body(...)):
+        return _cloud_create("WEB_REMITTANCE", data.get("tt_no") or data.get("mfg") or "-", "FINANCE", data)
+
+    @app.put("/api/remittances/{record_id}")
+    def api_update_remittance(record_id: str, data: Dict[str, Any] = Body(...)):
+        return _cloud_update("WEB_REMITTANCE", record_id, data.get("tt_no") or data.get("mfg") or "-", "FINANCE", data)
+
+    @app.delete("/api/remittances/{record_id}")
+    def api_delete_remittance(record_id: str):
+        return _cloud_delete("WEB_REMITTANCE", record_id)
 
     # 9. Phase 3 확장 API (샘플·Design-In 프로젝트 트래킹 조회 + 클라우드 CRUD)
     @app.get("/api/samples/tracking")
@@ -2185,26 +2354,77 @@ def register_crud_routes(app):
     @app.get("/api/samples/stock")
     def api_list_sample_stock(query: Optional[str] = None, only_avail: bool = True, limit: int = 400):
         import legacy_mssql
-        items = legacy_mssql.query_sample_stock(query=query, only_avail=only_avail, limit=limit)
+        cloud = _cloud_list("WEB_SAMPLE_STOCK", query=query, limit=limit)
+        if only_avail:
+            cloud = [s for s in cloud if (int(s.get("qty") or 0)) > 0]
+        items = cloud + legacy_mssql.query_sample_stock(query=query, only_avail=only_avail, limit=limit)
         return {"status": "success", "total": len(items), "items": items}
+
+    @app.post("/api/samples/stock")
+    def api_create_sample_stock(data: Dict[str, Any] = Body(...)):
+        return _cloud_create("WEB_SAMPLE_STOCK", data.get("part_no") or "-", "SAMPLE", data)
+
+    @app.put("/api/samples/stock/{record_id}")
+    def api_update_sample_stock(record_id: str, data: Dict[str, Any] = Body(...)):
+        return _cloud_update("WEB_SAMPLE_STOCK", record_id, data.get("part_no") or "-", "SAMPLE", data)
+
+    @app.delete("/api/samples/stock/{record_id}")
+    def api_delete_sample_stock(record_id: str):
+        return _cloud_delete("WEB_SAMPLE_STOCK", record_id)
 
     @app.get("/api/samples/requests")
     def api_list_sample_requests(query: Optional[str] = None, limit: int = 300):
         import legacy_mssql
-        items = legacy_mssql.query_sample_requests(query=query, limit=limit)
+        items = _cloud_list("WEB_SAMPLE_REQ", query=query, limit=limit) + legacy_mssql.query_sample_requests(query=query, limit=limit)
         return {"status": "success", "total": len(items), "items": items}
+
+    @app.post("/api/samples/requests")
+    def api_create_sample_request(data: Dict[str, Any] = Body(...)):
+        return _cloud_create("WEB_SAMPLE_REQ", data.get("part_no") or "-", data.get("sales") or "SAMPLE", data)
+
+    @app.put("/api/samples/requests/{record_id}")
+    def api_update_sample_request(record_id: str, data: Dict[str, Any] = Body(...)):
+        return _cloud_update("WEB_SAMPLE_REQ", record_id, data.get("part_no") or "-", data.get("sales") or "SAMPLE", data)
+
+    @app.delete("/api/samples/requests/{record_id}")
+    def api_delete_sample_request(record_id: str):
+        return _cloud_delete("WEB_SAMPLE_REQ", record_id)
 
     @app.get("/api/samples/incomes")
     def api_list_sample_incomes(query: Optional[str] = None, limit: int = 300):
         import legacy_mssql
-        items = legacy_mssql.query_sample_incomes(query=query, limit=limit)
+        items = _cloud_list("WEB_SAMPLE_IN", query=query, limit=limit) + legacy_mssql.query_sample_incomes(query=query, limit=limit)
         return {"status": "success", "total": len(items), "items": items}
+
+    @app.post("/api/samples/incomes")
+    def api_create_sample_income(data: Dict[str, Any] = Body(...)):
+        return _cloud_create("WEB_SAMPLE_IN", data.get("part_no") or "-", data.get("sales") or "SAMPLE", data)
+
+    @app.put("/api/samples/incomes/{record_id}")
+    def api_update_sample_income(record_id: str, data: Dict[str, Any] = Body(...)):
+        return _cloud_update("WEB_SAMPLE_IN", record_id, data.get("part_no") or "-", data.get("sales") or "SAMPLE", data)
+
+    @app.delete("/api/samples/incomes/{record_id}")
+    def api_delete_sample_income(record_id: str):
+        return _cloud_delete("WEB_SAMPLE_IN", record_id)
 
     @app.get("/api/samples/outflows")
     def api_list_sample_outflows(query: Optional[str] = None, limit: int = 300):
         import legacy_mssql
-        items = legacy_mssql.query_sample_outflows(query=query, limit=limit)
+        items = _cloud_list("WEB_SAMPLE_OUT", query=query, limit=limit) + legacy_mssql.query_sample_outflows(query=query, limit=limit)
         return {"status": "success", "total": len(items), "items": items}
+
+    @app.post("/api/samples/outflows")
+    def api_create_sample_outflow(data: Dict[str, Any] = Body(...)):
+        return _cloud_create("WEB_SAMPLE_OUT", data.get("part_no") or "-", data.get("sales") or "SAMPLE", data)
+
+    @app.put("/api/samples/outflows/{record_id}")
+    def api_update_sample_outflow(record_id: str, data: Dict[str, Any] = Body(...)):
+        return _cloud_update("WEB_SAMPLE_OUT", record_id, data.get("part_no") or "-", data.get("sales") or "SAMPLE", data)
+
+    @app.delete("/api/samples/outflows/{record_id}")
+    def api_delete_sample_outflow(record_id: str):
+        return _cloud_delete("WEB_SAMPLE_OUT", record_id)
 
 
 

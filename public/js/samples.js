@@ -128,9 +128,12 @@ export function renderSamplesView(containerId = 'samplesSection') {
               <p class="text-[10px] sm:text-[11px] text-teal-200/90 mt-0.5">샘플 요청·입고·재고·출고 이력 및 고객사 양산(PP/MP) Design-Win 파이프라인 통합 관리</p>
             </div>
           </div>
-          <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
             <button type="button" id="btnOpenNewSampleTracking" class="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs rounded-lg shadow-xs cursor-pointer transition-colors flex items-center gap-1 whitespace-nowrap">
-              <span>➕</span> 신규 프로젝트/샘플 등록
+              <span>➕</span> 신규 프로젝트 등록
+            </button>
+            <button type="button" onclick="window.openSampleOpsCrudModal && window.openSampleOpsCrudModal()" class="px-3 py-1.5 bg-teal-400 hover:bg-teal-300 text-slate-950 font-black text-xs rounded-lg shadow-xs cursor-pointer transition-colors flex items-center gap-1 whitespace-nowrap">
+              <span>📦</span> 샘플 요청·입출고·재고 등록
             </button>
           </div>
         </div>
@@ -545,9 +548,12 @@ function renderStockSubTab() {
             <tr class="hover:bg-indigo-50/40">
               <td class="py-2 px-3 text-center font-mono text-slate-400">${i + 1}</td>
               <td class="py-2 px-3 font-bold text-indigo-900">${escSm(s.mfg)}</td>
-              <td class="py-2 px-3 font-mono font-black text-slate-900">${escSm(s.part_no)}</td>
+              <td class="py-2 px-3 font-mono font-black text-slate-900">${escSm(s.part_no)}${s.is_web ? ' <span class="px-1 py-0.2 rounded text-[9px] font-black bg-teal-100 text-teal-800">WEB</span>' : ''}</td>
               <td class="py-2 px-3 text-right font-mono font-black ${s.qty > 0 ? 'text-emerald-700' : 'text-slate-400'}">${(s.qty || 0).toLocaleString()} EA</td>
-              <td class="py-2 px-3 text-center font-mono text-slate-500">${escSm(s.updated_at || '-')}</td>
+              <td class="py-2 px-3 text-center font-mono text-slate-500">
+                ${escSm(s.updated_at || '-')}
+                ${s.is_web ? `<span class="ml-1 inline-flex gap-1"><button type="button" onclick="window.editSampleOpsItem('stock', '${escSm(s.id)}')" class="px-1 py-0.2 bg-blue-50 text-blue-700 border border-blue-200 rounded text-[9px] cursor-pointer">✏️</button><button type="button" onclick="window.deleteSampleOpsItem('stock', '${escSm(s.id)}')" class="px-1 py-0.2 bg-rose-50 text-rose-600 border border-rose-200 rounded text-[9px] cursor-pointer">🗑️</button></span>` : ''}
+              </td>
             </tr>
           `).join('')}
         </tbody>
@@ -611,12 +617,15 @@ function renderReqInSubTab() {
                 <td class="py-2 px-2.5 font-mono font-bold text-slate-800">${escSm(r.sr_no || '-')}</td>
                 <td class="py-2 px-2.5 font-bold text-slate-900 truncate max-w-[160px]">${escSm(r.real_cust || r.customer_name)}</td>
                 <td class="py-2 px-2.5 font-bold text-slate-600">${escSm(r.mfg)}</td>
-                <td class="py-2 px-2.5 font-mono font-black text-indigo-950">${escSm(r.part_no)}</td>
+                <td class="py-2 px-2.5 font-mono font-black text-indigo-950">${escSm(r.part_no)}${r.is_web ? ' <span class="px-1 py-0.2 rounded text-[9px] font-black bg-teal-100 text-teal-800">WEB</span>' : ''}</td>
                 <td class="py-2 px-2.5 text-right font-mono font-black text-slate-900">${(r.qty || 0).toLocaleString()}</td>
                 <td class="py-2 px-2.5 text-center font-mono text-slate-600">${escSm(r.crd_date || '-')}</td>
                 <td class="py-2 px-2.5 text-center font-mono text-teal-700">${escSm(r.ship_date || '-')}</td>
                 <td class="py-2 px-2 text-center"><span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold text-[10px]">${escSm(r.status)}</span></td>
-                <td class="py-2 px-2 text-center font-bold text-indigo-900">${escSm(r.sales || '-')}</td>
+                <td class="py-2 px-2 text-center font-bold text-indigo-900">
+                  ${escSm(r.sales || '-')}
+                  ${r.is_web ? `<div class="inline-flex gap-1 ml-1"><button type="button" onclick="window.editSampleOpsItem('requests', '${escSm(r.id)}')" class="px-1 py-0.2 bg-blue-50 text-blue-700 border border-blue-200 rounded text-[9px] cursor-pointer">✏️</button><button type="button" onclick="window.deleteSampleOpsItem('requests', '${escSm(r.id)}')" class="px-1 py-0.2 bg-rose-50 text-rose-600 border border-rose-200 rounded text-[9px] cursor-pointer">🗑️</button></div>` : ''}
+                </td>
               </tr>
             `).join('')}
           </tbody>
@@ -667,7 +676,7 @@ function renderReqInSubTab() {
               <td class="py-2 px-2.5 text-center font-mono text-slate-700">${escSm(inc.in_date || '-')}</td>
               <td class="py-2 px-2.5 font-mono font-bold text-slate-800">${escSm(inc.sr_no || '-')}</td>
               <td class="py-2 px-2.5 font-bold text-slate-600">${escSm(inc.mfg)}</td>
-              <td class="py-2 px-2.5 font-mono font-black text-indigo-950">${escSm(inc.part_no)}</td>
+              <td class="py-2 px-2.5 font-mono font-black text-indigo-950">${escSm(inc.part_no)}${inc.is_web ? ' <span class="px-1 py-0.2 rounded text-[9px] font-black bg-teal-100 text-teal-800">WEB</span>' : ''}</td>
               <td class="py-2 px-2.5 text-right font-mono font-black text-slate-900">${(inc.in_qty || 0).toLocaleString()}</td>
               <td class="py-2 px-2.5 text-right font-mono font-bold text-emerald-700">${(inc.remain_qty || 0).toLocaleString()}</td>
               <td class="py-2 px-2.5 font-mono text-[10px] text-slate-600 truncate max-w-[130px]">${escSm(inc.date_code || inc.lot_no || '-')}</td>
@@ -675,7 +684,10 @@ function renderReqInSubTab() {
                 ${inc.awb_no ? `<button type="button" onclick="window.openTrackingModal && window.openTrackingModal('${escSm(inc.awb_no)}')" class="text-blue-700 hover:underline font-bold cursor-pointer inline-flex items-center gap-1" title="클릭하여 실시간 배송 조회"><span>🚚</span>${escSm(inc.awb_no)}</button>` : '<span class="text-slate-400">-</span>'}
               </td>
               <td class="py-2 px-2.5 font-bold text-slate-800 truncate max-w-[130px]">${escSm(inc.real_cust || '-')}</td>
-              <td class="py-2 px-2 text-center font-bold text-indigo-900">${escSm(inc.sales || '-')}</td>
+              <td class="py-2 px-2 text-center font-bold text-indigo-900">
+                ${escSm(inc.sales || '-')}
+                ${inc.is_web ? `<div class="inline-flex gap-1 ml-1"><button type="button" onclick="window.editSampleOpsItem('incomes', '${escSm(inc.id)}')" class="px-1 py-0.2 bg-blue-50 text-blue-700 border border-blue-200 rounded text-[9px] cursor-pointer">✏️</button><button type="button" onclick="window.deleteSampleOpsItem('incomes', '${escSm(inc.id)}')" class="px-1 py-0.2 bg-rose-50 text-rose-600 border border-rose-200 rounded text-[9px] cursor-pointer">🗑️</button></div>` : ''}
+              </td>
             </tr>
           `).join('')}
         </tbody>
@@ -730,11 +742,14 @@ function renderOutflowsSubTab() {
               <td class="py-2 px-2.5 font-bold text-slate-900 truncate max-w-[180px]">${escSm(o.customer_name)}</td>
               <td class="py-2 px-2.5 text-slate-700">${escSm(o.contact || '-')}</td>
               <td class="py-2 px-2.5 font-bold text-slate-600">${escSm(o.mfg)}</td>
-              <td class="py-2 px-2.5 font-mono font-black text-indigo-950">${escSm(o.part_no)}</td>
+              <td class="py-2 px-2.5 font-mono font-black text-indigo-950">${escSm(o.part_no)}${o.is_web ? ' <span class="px-1 py-0.2 rounded text-[9px] font-black bg-teal-100 text-teal-800">WEB</span>' : ''}</td>
               <td class="py-2 px-2.5 text-right font-mono font-black text-slate-900">${(o.qty || 0).toLocaleString()}</td>
               <td class="py-2 px-2 text-center text-slate-600">${escSm(o.item_type || '-')}</td>
               <td class="py-2 px-2 text-center text-slate-600">${escSm(o.delivery || '-')}</td>
-              <td class="py-2 px-2 text-center font-bold text-indigo-900">${escSm(o.sales || '-')}</td>
+              <td class="py-2 px-2 text-center font-bold text-indigo-900">
+                ${escSm(o.sales || '-')}
+                ${o.is_web ? `<div class="inline-flex gap-1 ml-1"><button type="button" onclick="window.editSampleOpsItem('outflows', '${escSm(o.id)}')" class="px-1 py-0.2 bg-blue-50 text-blue-700 border border-blue-200 rounded text-[9px] cursor-pointer">✏️</button><button type="button" onclick="window.deleteSampleOpsItem('outflows', '${escSm(o.id)}')" class="px-1 py-0.2 bg-rose-50 text-rose-600 border border-rose-200 rounded text-[9px] cursor-pointer">🗑️</button></div>` : ''}
+              </td>
             </tr>
           `).join('')}
         </tbody>
@@ -909,4 +924,135 @@ window.deleteSampleTrackingByIdx = async function(idx) {
   } catch (err) {
     alert('삭제 오류: ' + err.message);
   }
+};
+
+// ========================================================
+// 📦 샘플 요청 · 입고 · 재고 · 출고 웹 클라우드 통합 CRUD 모달
+// ========================================================
+const SAMPLE_OPS_META = {
+  requests: { label: '📥 샘플 요청 (REQ)', endpoint: '/api/samples/requests', subTab: 'req_in', reqIn: 'requests' },
+  incomes:  { label: '📦 샘플 입고 (IN)',  endpoint: '/api/samples/incomes',  subTab: 'req_in', reqIn: 'incomes' },
+  stock:    { label: '🏷️ 샘플 재고',       endpoint: '/api/samples/stock',    subTab: 'stock' },
+  outflows: { label: '📤 샘플 출고/반납',  endpoint: '/api/samples/outflows', subTab: 'outflows' },
+};
+
+window.openSampleOpsCrudModal = function(kind = null, editItem = null) {
+  const defaultKind = kind || (activeSampleSubTab === 'stock' ? 'stock' : activeSampleSubTab === 'outflows' ? 'outflows' : (activeReqInMode === 'incomes' ? 'incomes' : 'requests'));
+  let modal = document.getElementById('sampleOpsCrudModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'sampleOpsCrudModal';
+    modal.className = 'fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[99996] flex items-center justify-center p-3 overflow-y-auto';
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.add('hidden'); };
+    document.body.appendChild(modal);
+  }
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const it = editItem || {};
+  modal.innerHTML = `
+    <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto" onclick="event.stopPropagation()">
+      <div class="bg-gradient-to-r from-teal-700 to-indigo-700 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="text-sm font-black">${editItem ? '✏️ 샘플 원장 수정' : '➕ 샘플 원장 클라우드 등록'}</h3>
+        <button type="button" onclick="document.getElementById('sampleOpsCrudModal').classList.add('hidden')" class="text-white/80 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">원장 구분</label>
+          <select id="smOpsKind" ${editItem ? 'disabled' : ''} class="w-full px-3 py-2 border border-slate-300 rounded-lg font-bold bg-white outline-none">
+            ${Object.entries(SAMPLE_OPS_META).map(([k, m]) => `<option value="${k}" ${k === defaultKind ? 'selected' : ''}>${m.label}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">품번 (PART NO) *</label>
+          <input type="text" id="smOpsPart" value="${escSm(it.part_no || '')}" placeholder="예: IS25LP128F" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono font-bold outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">제조사 (MFG)</label>
+          <input type="text" id="smOpsMfg" value="${escSm(it.mfg || 'ISSI')}" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">고객사 / 실수요처</label>
+          <input type="text" id="smOpsCust" value="${escSm(it.real_cust || it.customer_name || '')}" placeholder="예: LG이노텍" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">수량 (EA) *</label>
+          <input type="number" id="smOpsQty" value="${Number(it.qty ?? it.in_qty ?? 10)}" min="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono font-bold outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">일자 (요청/입고/출고일)</label>
+          <input type="date" id="smOpsDate" value="${escSm((it.req_date || it.in_date || it.out_date || it.updated_at || todayStr).slice(0, 10))}" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">요청/출고번호 · D/C · AWB</label>
+          <input type="text" id="smOpsRef" value="${escSm(it.sr_no || it.so_no || it.awb_no || it.date_code || '')}" placeholder="SRNO / SONO / AWB" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">영업담당 (영문)</label>
+          <input type="text" id="smOpsSales" value="${escSm(it.sales || '')}" placeholder="예: ERIC, KELLY" class="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase font-bold outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">상태 / 배송방식</label>
+          <input type="text" id="smOpsStatus" value="${escSm(it.status || it.ship_method || '진행중')}" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none">
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('sampleOpsCrudModal').classList.add('hidden')" class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-lg cursor-pointer">취소</button>
+        <button type="button" id="btnSaveSampleOps" class="px-5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-black text-xs rounded-lg cursor-pointer">💾 저장</button>
+      </div>
+    </div>
+  `;
+  modal.classList.remove('hidden');
+  document.getElementById('btnSaveSampleOps').onclick = async () => {
+    const k = document.getElementById('smOpsKind')?.value || defaultKind;
+    const part_no = document.getElementById('smOpsPart')?.value.trim() || '';
+    if (!part_no) return alert('품번을 입력해 주세요.');
+    const qty = parseInt(document.getElementById('smOpsQty')?.value || '0', 10) || 0;
+    const dt = document.getElementById('smOpsDate')?.value || todayStr;
+    const ref = document.getElementById('smOpsRef')?.value.trim() || '';
+    const cust = document.getElementById('smOpsCust')?.value.trim() || '-';
+    const payload = {
+      part_no,
+      mfg: document.getElementById('smOpsMfg')?.value.trim() || 'OTHERS',
+      customer_name: cust,
+      real_cust: cust,
+      qty,
+      in_qty: qty,
+      remain_qty: qty,
+      req_date: dt,
+      in_date: dt,
+      out_date: dt,
+      updated_at: dt,
+      sr_no: ref,
+      so_no: ref,
+      awb_no: ref,
+      date_code: ref,
+      sales: toEnglishSalesName(document.getElementById('smOpsSales')?.value.trim() || 'BSK'),
+      status: document.getElementById('smOpsStatus')?.value.trim() || '진행중',
+      ship_method: document.getElementById('smOpsStatus')?.value.trim() || '-',
+    };
+    const meta = SAMPLE_OPS_META[k];
+    const url = editItem ? `${meta.endpoint}/${encodeURIComponent(editItem.id)}` : meta.endpoint;
+    const res = await fetch(url, { method: editItem ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const d = await res.json();
+    if (!res.ok || d.status !== 'success') return alert('저장 실패: ' + (d.detail || '오류'));
+    modal.classList.add('hidden');
+    activeSampleSubTab = meta.subTab;
+    if (meta.reqIn) activeReqInMode = meta.reqIn;
+    await reloadCurrentSampleSubTab('samplesSection');
+  };
+};
+
+window.editSampleOpsItem = function(kind, id) {
+  const map = { stock: cachedStock, requests: cachedRequests, incomes: cachedIncomes, outflows: cachedOutflows };
+  const found = (map[kind] || []).find(x => String(x.id) === String(id));
+  if (found) window.openSampleOpsCrudModal(kind, found);
+};
+
+window.deleteSampleOpsItem = async function(kind, id) {
+  if (!confirm('이 웹 등록 샘플 내역을 삭제하시겠습니까?')) return;
+  const meta = SAMPLE_OPS_META[kind];
+  if (!meta) return;
+  const res = await fetch(`${meta.endpoint}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  const d = await res.json();
+  if (!res.ok || d.status !== 'success') return alert('삭제 실패: ' + (d.detail || '오류'));
+  await reloadCurrentSampleSubTab('samplesSection');
 };

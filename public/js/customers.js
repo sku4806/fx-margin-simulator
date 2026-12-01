@@ -53,8 +53,11 @@ export async function openCustomerMasterModal(initialTab = 'customers') {
           </div>
           <button type="button" onclick="document.getElementById('${modalId}').classList.add('hidden')" class="sm:hidden w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center cursor-pointer shrink-0">✕</button>
         </div>
-        <div class="flex items-center gap-2 justify-end shrink-0">
+        <div class="flex items-center gap-2 justify-end shrink-0 flex-wrap">
           ${canEdit ? `
+            <button type="button" onclick="window.openMasterSubCrudModal('supplier')" class="w-full sm:w-auto px-3 py-2 sm:py-1.5 bg-sky-400 hover:bg-sky-300 text-slate-900 font-black text-xs rounded-lg shadow-xs cursor-pointer transition-colors whitespace-nowrap text-center">
+              ➕ 매입처·포워더 등록
+            </button>
             <button type="button" id="btnOpenNewCustomerForm" class="w-full sm:w-auto px-3.5 py-2 sm:py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-xs rounded-lg shadow-xs cursor-pointer transition-colors whitespace-nowrap text-center">
               ➕ 신규 거래처 등록
             </button>
@@ -540,28 +543,37 @@ async function toggleCustomerContacts(cid, targetId) {
 
   const list = contactsCacheByCid[cid];
   const inner = box.querySelector('.contacts-slot') || box;
-  if (!list.length) {
-    inner.innerHTML = `<div class="py-2 text-center text-[11px] text-slate-400">추가 등록된 담당자 정보가 없습니다.</div>`;
-    return;
-  }
+  const canEdit = canModifyMaster();
 
   inner.innerHTML = `
-    <div class="text-[10px] font-black text-teal-800 mb-1.5 flex items-center justify-between">
+    <div class="text-[10px] font-black text-teal-800 mb-1.5 flex items-center justify-between gap-2">
       <span>👥 전체 등록 담당자 (${list.length}명 — ContactFile 연동)</span>
+      ${canEdit ? `<button type="button" onclick="window.openMasterSubCrudModal('contact', null, ${Number(cid)})" class="px-2 py-0.5 rounded bg-teal-600 hover:bg-teal-700 text-white font-bold text-[10px] cursor-pointer">+ 담당자 추가</button>` : ''}
     </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
-      ${list.map((ct) => `
-        <div class="bg-white rounded-lg border border-teal-200/80 p-2 text-[11px] space-y-0.5 shadow-2xs">
-          <div class="flex items-center justify-between gap-1">
-            <span class="font-black text-slate-900">${escHtml(ct.name)}${ct.title ? ` <span class="font-medium text-slate-500">${escHtml(ct.title)}</span>` : ''}</span>
-            ${ct.remark ? `<span class="text-[9px] bg-teal-50 text-teal-700 px-1.5 py-0.5 rounded font-bold">${escHtml(ct.remark)}</span>` : ''}
+    ${list.length === 0 ? `<div class="py-2 text-center text-[11px] text-slate-400">추가 등록된 담당자 정보가 없습니다.</div>` : `
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+        ${list.map((ct, ctIdx) => `
+          <div class="bg-white rounded-lg border border-teal-200/80 p-2 text-[11px] space-y-0.5 shadow-2xs">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-black text-slate-900">
+                ${escHtml(ct.name)}${ct.title ? ` <span class="font-medium text-slate-500">${escHtml(ct.title)}</span>` : ''}
+                ${ct.is_web ? `<span class="ml-1 px-1 py-0.5 rounded text-[8px] font-black bg-emerald-100 text-emerald-800">WEB</span>` : ''}
+              </span>
+              <div class="flex items-center gap-1 shrink-0">
+                ${ct.remark ? `<span class="text-[9px] bg-teal-50 text-teal-700 px-1.5 py-0.5 rounded font-bold">${escHtml(ct.remark)}</span>` : ''}
+                ${canEdit && ct.is_web ? `
+                  <button type="button" onclick="window.editMasterSubItem('contact', ${Number(cid)}, ${ctIdx})" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[9px] font-bold cursor-pointer">수정</button>
+                  <button type="button" onclick="window.deleteMasterSubItem('contact', '${escHtml(ct.id)}', ${Number(cid)})" class="px-1 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[9px] font-bold cursor-pointer">삭제</button>
+                ` : ''}
+              </div>
+            </div>
+            ${ct.tel ? `<div class="font-mono text-[10px] text-slate-600">📞 ${escHtml(ct.tel)}</div>` : ''}
+            ${ct.mobile ? `<div class="font-mono text-[10px] text-indigo-700 font-semibold">📱 ${escHtml(ct.mobile)}</div>` : ''}
+            ${ct.email ? `<div class="font-mono text-[10px] text-slate-500 truncate" title="${escHtml(ct.email)}">✉️ ${escHtml(ct.email)}</div>` : ''}
           </div>
-          ${ct.tel ? `<div class="font-mono text-[10px] text-slate-600">📞 ${escHtml(ct.tel)}</div>` : ''}
-          ${ct.mobile ? `<div class="font-mono text-[10px] text-indigo-700 font-semibold">📱 ${escHtml(ct.mobile)}</div>` : ''}
-          ${ct.email ? `<div class="font-mono text-[10px] text-slate-500 truncate" title="${escHtml(ct.email)}">✉️ ${escHtml(ct.email)}</div>` : ''}
-        </div>
-      `).join('')}
-    </div>
+        `).join('')}
+      </div>
+    `}
   `;
 }
 
@@ -730,6 +742,7 @@ function renderSuppliersView() {
     </div>
   `;
 
+  const canEdit = canModifyMaster();
   const desktopHtml = `
     <table class="hidden md:table w-full text-left text-xs border-collapse">
       <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 sticky top-0 z-10 text-[11px]">
@@ -741,13 +754,17 @@ function renderSuppliersView() {
           <th class="py-2.5 px-3 min-w-[150px]">연락처 / 이메일</th>
           <th class="py-2.5 px-3 min-w-[180px]">주소 / 비고</th>
           <th class="py-2.5 px-2.5 w-24 text-center">갱신일</th>
+          ${canEdit ? `<th class="py-2.5 px-2.5 w-24 text-center">관리</th>` : ''}
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100 bg-white text-[11px]">
-        ${supplierCache.map((s) => `
+        ${supplierCache.map((s, sIdx) => `
           <tr class="hover:bg-sky-50/40">
-            <td class="py-2 px-3 text-center font-mono text-slate-400">${s.cid}</td>
-            <td class="py-2 px-3 font-black text-slate-900">${escHtml(s.cname)}</td>
+            <td class="py-2 px-3 text-center font-mono text-slate-400">${escHtml(s.cid || '-')}</td>
+            <td class="py-2 px-3 font-black text-slate-900">
+              ${escHtml(s.cname)}
+              ${s.is_web ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800">WEB</span>` : ''}
+            </td>
             <td class="py-2 px-2.5 text-center">${s.nation ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-bold text-[10px]">${escHtml(s.nation)}</span>` : '-'}</td>
             <td class="py-2 px-3 text-teal-800 font-semibold truncate max-w-[160px]" title="${escHtml(s.product)}">${escHtml(s.product || '-')}</td>
             <td class="py-2 px-3 font-mono text-slate-600">
@@ -756,6 +773,14 @@ function renderSuppliersView() {
             </td>
             <td class="py-2 px-3 text-slate-500 truncate max-w-[200px]" title="${escHtml(s.address || s.remark)}">${escHtml(s.address || s.remark || '-')}</td>
             <td class="py-2 px-2.5 text-center font-mono text-slate-400 whitespace-nowrap">${escHtml(s.update_dt || '-')}</td>
+            ${canEdit ? `
+              <td class="py-2 px-2.5 text-center whitespace-nowrap">
+                ${s.is_web ? `
+                  <button type="button" onclick="window.editMasterSubItem('supplier', ${sIdx})" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] cursor-pointer">수정</button>
+                  <button type="button" onclick="window.deleteMasterSubItem('supplier', '${escHtml(s.id)}')" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[10px] cursor-pointer ml-1">삭제</button>
+                ` : '<span class="text-[10px] text-slate-300">원장</span>'}
+              </td>
+            ` : ''}
           </tr>
         `).join('')}
       </tbody>
@@ -814,6 +839,7 @@ function renderForwardersView() {
     </div>
   `;
 
+  const canEdit = canModifyMaster();
   const desktopHtml = `
     <table class="hidden md:table w-full text-left text-xs border-collapse">
       <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 sticky top-0 z-10 text-[11px]">
@@ -825,21 +851,31 @@ function renderForwardersView() {
           <th class="py-2.5 px-2.5 w-24 text-center">지역</th>
           <th class="py-2.5 px-2.5 w-28 text-center">적용 라인</th>
           <th class="py-2.5 px-3 min-w-[160px]">코멘트</th>
+          ${canEdit ? `<th class="py-2.5 px-2.5 w-24 text-center">관리</th>` : ''}
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100 bg-white text-[11px]">
-        ${forwarderCache.map((f) => `
+        ${forwarderCache.map((f, fIdx) => `
           <tr class="hover:bg-indigo-50/40">
-            <td class="py-2 px-3 text-center font-mono text-slate-400">${f.cid || '-'}</td>
+            <td class="py-2 px-3 text-center font-mono text-slate-400">${escHtml(f.cid || '-')}</td>
             <td class="py-2 px-3 font-black text-slate-900">
               ${escHtml(f.customer_name || '-')}
               ${f.chk === 'Y' ? '<span class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800">기본</span>' : ''}
+              ${f.is_web ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-sky-100 text-sky-800">WEB</span>` : ''}
             </td>
             <td class="py-2 px-3 font-bold text-indigo-900">${escHtml(f.fname)}</td>
             <td class="py-2 px-3 font-mono font-bold text-slate-800">${escHtml(f.account || '-')}</td>
             <td class="py-2 px-2.5 text-center text-slate-600">${escHtml(f.region || '-')}</td>
             <td class="py-2 px-2.5 text-center font-mono text-[10px] text-teal-700">${escHtml(f.kinds || '-')}</td>
             <td class="py-2 px-3 text-slate-500 truncate max-w-[180px]" title="${escHtml(f.comment)}">${escHtml(f.comment || '-')}</td>
+            ${canEdit ? `
+              <td class="py-2 px-2.5 text-center whitespace-nowrap">
+                ${f.is_web ? `
+                  <button type="button" onclick="window.editMasterSubItem('forwarder', ${fIdx})" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] cursor-pointer">수정</button>
+                  <button type="button" onclick="window.deleteMasterSubItem('forwarder', '${escHtml(f.id)}')" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[10px] cursor-pointer ml-1">삭제</button>
+                ` : '<span class="text-[10px] text-slate-300">원장</span>'}
+              </td>
+            ` : ''}
           </tr>
         `).join('')}
       </tbody>
@@ -859,6 +895,202 @@ window.editCustomerMasterByIdx = (idx) => {
 window.deleteCustomerMasterByIdx = (idx) => {
   const c = custCache[idx];
   if (c) deleteCustomerMaster(c.id || c.cid, c.kname || c.cname || '거래처');
+};
+
+// ========================================================
+// ☁️ 매입처 / 포워더 / 고객 담당자 클라우드 CRUD 모달
+// ========================================================
+const MASTER_SUB_META = {
+  supplier: { label: '매입처 (공급사)', endpoint: '/api/customers/suppliers', refresh: () => loadSuppliersPage(1) },
+  forwarder: { label: '지정 포워더', endpoint: '/api/customers/forwarders', refresh: () => loadForwardersPage(1) },
+  contact: { label: '고객사 담당자', endpoint: '/api/customers/contacts', refresh: null }
+};
+
+function renderMasterSubFields(kind, item = {}, presetCid = '') {
+  if (kind === 'supplier') {
+    return `
+      <div><label class="block text-[11px] font-bold text-slate-600 mb-1">매입처 / 공급사명 *</label>
+        <input id="msfCname" type="text" required value="${escHtml(item.cname || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">국가</label>
+          <input id="msfNation" type="text" value="${escHtml(item.nation || '')}" placeholder="KR / CN / TW / US" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">취급 품목</label>
+          <input id="msfProduct" type="text" value="${escHtml(item.product || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">연락처</label>
+          <input id="msfTel" type="text" value="${escHtml(item.tel || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">이메일</label>
+          <input id="msfEmail" type="email" value="${escHtml(item.email || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+      </div>
+      <div><label class="block text-[11px] font-bold text-slate-600 mb-1">주소 / 비고</label>
+        <input id="msfAddress" type="text" value="${escHtml(item.address || item.remark || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+    `;
+  }
+  if (kind === 'forwarder') {
+    return `
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">고객사명 *</label>
+          <input id="msfCustomerName" type="text" required value="${escHtml(item.customer_name || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">지정 포워더명 *</label>
+          <input id="msfFname" type="text" required value="${escHtml(item.fname || '')}" placeholder="DHL / FEDEX / UPS" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Account 번호</label>
+          <input id="msfAccount" type="text" value="${escHtml(item.account || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg font-mono"></div>
+        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">지역</label>
+          <input id="msfRegion" type="text" value="${escHtml(item.region || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">적용 라인</label>
+          <input id="msfKinds" type="text" value="${escHtml(item.kinds || 'DOMESTIC')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 items-end">
+        <div class="col-span-2"><label class="block text-[11px] font-bold text-slate-600 mb-1">코멘트</label>
+          <input id="msfComment" type="text" value="${escHtml(item.comment || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+        <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 pb-1.5 cursor-pointer">
+          <input id="msfChk" type="checkbox" ${(item.chk === 'Y') ? 'checked' : ''}> 기본 포워더
+        </label>
+      </div>
+    `;
+  }
+  const cidVal = item.cid || presetCid || '';
+  return `
+    <input id="msfCid" type="hidden" value="${escHtml(cidVal)}">
+    <div class="grid grid-cols-2 gap-2">
+      <div><label class="block text-[11px] font-bold text-slate-600 mb-1">담당자명 *</label>
+        <input id="msfName" type="text" required value="${escHtml(item.name || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+      <div><label class="block text-[11px] font-bold text-slate-600 mb-1">직책 / 부서</label>
+        <input id="msfTitle" type="text" value="${escHtml(item.title || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <div><label class="block text-[11px] font-bold text-slate-600 mb-1">유선전화</label>
+        <input id="msfTel" type="text" value="${escHtml(item.tel || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+      <div><label class="block text-[11px] font-bold text-slate-600 mb-1">휴대전화</label>
+        <input id="msfMobile" type="text" value="${escHtml(item.mobile || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <div><label class="block text-[11px] font-bold text-slate-600 mb-1">이메일</label>
+        <input id="msfEmail" type="email" value="${escHtml(item.email || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+      <div><label class="block text-[11px] font-bold text-slate-600 mb-1">구분 / 비고</label>
+        <input id="msfRemark" type="text" value="${escHtml(item.remark || '')}" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg"></div>
+    </div>
+  `;
+}
+
+function collectMasterSubPayload(kind) {
+  const val = (id) => (document.getElementById(id)?.value || '').trim();
+  if (kind === 'supplier') {
+    return {
+      cname: val('msfCname'), nation: val('msfNation'), product: val('msfProduct'),
+      tel: val('msfTel'), email: val('msfEmail'), address: val('msfAddress'),
+      update_dt: new Date().toISOString().slice(0, 10)
+    };
+  }
+  if (kind === 'forwarder') {
+    return {
+      customer_name: val('msfCustomerName'), fname: val('msfFname'), account: val('msfAccount'),
+      region: val('msfRegion'), kinds: val('msfKinds'), comment: val('msfComment'),
+      chk: document.getElementById('msfChk')?.checked ? 'Y' : 'N'
+    };
+  }
+  return {
+    cid: Number(val('msfCid')) || 0,
+    name: val('msfName'), title: val('msfTitle'), tel: val('msfTel'),
+    mobile: val('msfMobile'), email: val('msfEmail'), remark: val('msfRemark')
+  };
+}
+
+window.openMasterSubCrudModal = function (kind, editItem = null, presetCid = '') {
+  if (!canModifyMaster()) return alert('권한이 없습니다. (관리자/CS 전용)');
+  const modalId = 'masterSubCrudModal';
+  document.getElementById(modalId)?.remove();
+
+  let activeKind = kind;
+  const isEdit = Boolean(editItem && editItem.id);
+  const modal = document.createElement('div');
+  modal.id = modalId;
+  modal.className = 'fixed inset-0 z-[10070] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3';
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <span id="msfModalTitle" class="font-black text-sm">${isEdit ? '✏️' : '➕'} ${MASTER_SUB_META[activeKind].label} ${isEdit ? '수정' : '등록'}</span>
+        <button type="button" onclick="document.getElementById('${modalId}').remove()" class="text-white/70 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      ${(!isEdit && activeKind !== 'contact') ? `
+        <div class="px-4 pt-3 flex gap-2 border-b border-slate-100 pb-2">
+          <button type="button" data-ms-tab="supplier" class="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${activeKind === 'supplier' ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-600'}">🏭 매입처</button>
+          <button type="button" data-ms-tab="forwarder" class="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${activeKind === 'forwarder' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">🚚 포워더</button>
+        </div>
+      ` : ''}
+      <form id="masterSubCrudForm" class="p-4 space-y-3">
+        <div id="msfFieldsWrap" class="space-y-2.5">${renderMasterSubFields(activeKind, editItem || {}, presetCid)}</div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="document.getElementById('${modalId}').remove()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">취소</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-black cursor-pointer">💾 저장</button>
+        </div>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  modal.querySelectorAll('[data-ms-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeKind = btn.getAttribute('data-ms-tab');
+      document.getElementById('msfModalTitle').innerText = `➕ ${MASTER_SUB_META[activeKind].label} 등록`;
+      document.getElementById('msfFieldsWrap').innerHTML = renderMasterSubFields(activeKind, {}, presetCid);
+      modal.querySelectorAll('[data-ms-tab]').forEach((b) => {
+        const k = b.getAttribute('data-ms-tab');
+        b.className = `px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${k === activeKind ? (k === 'supplier' ? 'bg-sky-600 text-white' : 'bg-indigo-600 text-white') : 'bg-slate-100 text-slate-600'}`;
+      });
+    });
+  });
+
+  document.getElementById('masterSubCrudForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const meta = MASTER_SUB_META[activeKind];
+    const url = isEdit ? `${meta.endpoint}/${encodeURIComponent(editItem.id)}` : meta.endpoint;
+    const method = isEdit ? 'PUT' : 'POST';
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(collectMasterSubPayload(activeKind))
+    });
+    const json = await res.json();
+    if (!res.ok || json.status !== 'success') return alert(json.detail || json.message || '저장에 실패했습니다.');
+    modal.remove();
+    if (activeKind === 'contact') {
+      const targetCid = Number(editItem?.cid || presetCid);
+      delete contactsCacheByCid[targetCid];
+      const box = document.querySelector(`[data-contacts-cid="${targetCid}"]`);
+      if (box) { box.classList.add('hidden'); await toggleCustomerContacts(targetCid); }
+    } else if (typeof meta.refresh === 'function') {
+      await meta.refresh();
+    }
+  });
+};
+
+window.editMasterSubItem = function (kind, idxOrCid, contactIdx) {
+  if (kind === 'supplier') return window.openMasterSubCrudModal('supplier', supplierCache[idxOrCid]);
+  if (kind === 'forwarder') return window.openMasterSubCrudModal('forwarder', forwarderCache[idxOrCid]);
+  if (kind === 'contact') {
+    const list = contactsCacheByCid[idxOrCid] || [];
+    return window.openMasterSubCrudModal('contact', list[contactIdx], idxOrCid);
+  }
+};
+
+window.deleteMasterSubItem = async function (kind, recordId, cid) {
+  if (!canModifyMaster()) return alert('권한이 없습니다.');
+  if (!confirm('이 웹 등록 데이터를 삭제하시겠습니까?')) return;
+  const meta = MASTER_SUB_META[kind];
+  const res = await fetch(`${meta.endpoint}/${encodeURIComponent(recordId)}`, { method: 'DELETE' });
+  const json = await res.json();
+  if (!res.ok || json.status !== 'success') return alert(json.detail || '삭제 실패');
+  if (kind === 'contact' && cid) {
+    delete contactsCacheByCid[cid];
+    const box = document.querySelector(`[data-contacts-cid="${cid}"]`);
+    if (box) { box.classList.add('hidden'); await toggleCustomerContacts(cid); }
+  } else if (typeof meta.refresh === 'function') {
+    await meta.refresh();
+  }
 };
 
 // ========================================================

@@ -3206,6 +3206,10 @@ window.loadDrawerLegacyDetail = async function (partNo, invoiceNo) {
   const badge = document.getElementById('drawerLegacyDetailBadge');
   if (!body || !partNo) return;
 
+  const canEdit = (typeof window.isCsOrAdminUser === 'function')
+    ? window.isCsOrAdminUser()
+    : ((typeof isCsOrAdminUser === 'function') ? isCsOrAdminUser() : false);
+
   if (badge) badge.innerText = '조회 중...';
   body.innerHTML = `<div class="text-center py-2 text-slate-400">⏳ 원장 입고량·스케줄·패킹 정보 조회 중...</div>`;
 
@@ -3221,11 +3225,6 @@ window.loadDrawerLegacyDetail = async function (partNo, invoiceNo) {
 
     const totalCount = incomes.length + schedules.length + packings.length;
     if (badge) badge.innerText = totalCount > 0 ? `입고 ${incomes.length} · 스케줄 ${schedules.length} · 패킹 ${packings.length}` : '원장 데이터 없음';
-
-    if (totalCount === 0) {
-      body.innerHTML = `<div class="text-center py-2 text-slate-400">해당 품목의 추가 원장(입고량/스케줄/패킹) 기록이 없습니다.</div>`;
-      return;
-    }
 
     let html = '';
 
@@ -3255,51 +3254,101 @@ window.loadDrawerLegacyDetail = async function (partNo, invoiceNo) {
     }
 
     // 2. 배정 & 월별 출하 스케줄 (DincomeScheduleFile)
-    if (schedules.length > 0) {
+    if (schedules.length > 0 || canEdit) {
       html += `
         <div class="bg-white rounded-lg border border-slate-200 p-2 space-y-1">
-          <div class="text-[10px] font-bold text-slate-600">📅 입고 배정 / 출하 스케줄 (${schedules.length}건)</div>
-          <div class="space-y-1 max-h-24 overflow-y-auto">
-            ${schedules.slice(0, 6).map(s => `
-              <div class="flex items-center justify-between gap-1 text-[10px] bg-slate-50 px-2 py-1 rounded border border-slate-100">
-                <span class="font-bold text-slate-800 truncate">${s.actual_customer || '-'}</span>
-                <div class="flex items-center gap-1.5 shrink-0 font-mono">
-                  <span class="text-indigo-700 font-bold">${Number(s.qty || 0).toLocaleString()}EA</span>
-                  <span class="px-1 py-0.2 bg-amber-100 text-amber-900 rounded font-bold">${s.schedule_dt || '-'}</span>
-                  ${s.sales ? `<span class="text-slate-500">${s.sales}</span>` : ''}
-                </div>
-              </div>
-            `).join('')}
+          <div class="flex items-center justify-between text-[10px] font-bold text-slate-600">
+            <span>📅 입고 배정 / 출하 스케줄 (${schedules.length}건)</span>
+            ${canEdit ? `<button type="button" onclick="window.addDrawerLegacyEntry('schedule', '${partNo.replace(/'/g, "\\'")}', '${(invoiceNo || '').replace(/'/g, "\\'")}')" class="px-1.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[9px] cursor-pointer">+ 스케줄 추가</button>` : ''}
           </div>
+          ${schedules.length === 0 ? `<div class="text-[10px] text-slate-400 text-center py-1">등록된 스케줄이 없습니다.</div>` : `
+            <div class="space-y-1 max-h-24 overflow-y-auto">
+              ${schedules.slice(0, 8).map(s => `
+                <div class="flex items-center justify-between gap-1 text-[10px] bg-slate-50 px-2 py-1 rounded border border-slate-100">
+                  <span class="font-bold text-slate-800 truncate">${s.actual_customer || '-'}${s.is_web ? ' <span class="px-1 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[8px] font-black">WEB</span>' : ''}</span>
+                  <div class="flex items-center gap-1.5 shrink-0 font-mono">
+                    <span class="text-indigo-700 font-bold">${Number(s.qty || 0).toLocaleString()}EA</span>
+                    <span class="px-1 py-0.2 bg-amber-100 text-amber-900 rounded font-bold">${s.schedule_dt || '-'}</span>
+                    ${s.sales ? `<span class="text-slate-500">${s.sales}</span>` : ''}
+                    ${canEdit && s.is_web ? `<button type="button" onclick="window.deleteDrawerLegacyEntry('schedule', '${s.id}', '${partNo.replace(/'/g, "\\'")}', '${(invoiceNo || '').replace(/'/g, "\\'")}')" class="text-rose-600 hover:text-rose-800 cursor-pointer" title="삭제">🗑️</button>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
         </div>
       `;
     }
 
     // 3. 패킹 / D/C Lot / Fab Lot 상세 (PackingFile)
-    if (packings.length > 0) {
+    if (packings.length > 0 || canEdit) {
       html += `
         <div class="bg-white rounded-lg border border-slate-200 p-2 space-y-1">
-          <div class="text-[10px] font-bold text-slate-600">🏷️ 패킹 · D/C Lot · Fab Lot 상세 (${packings.length}건)</div>
-          <div class="space-y-1 max-h-28 overflow-y-auto">
-            ${packings.slice(0, 6).map(p => `
-              <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] bg-slate-50 px-2 py-1 rounded border border-slate-100 font-mono">
-                <span class="font-bold text-slate-800">${Number(p.pack_qty || 0).toLocaleString()}EA</span>
-                ${p.dc_lot ? `<span class="text-indigo-700">D/C:${p.dc_lot}</span>` : ''}
-                ${p.fab_lot ? `<span class="text-teal-700">FAB:${p.fab_lot}</span>` : ''}
-                ${p.carton_no ? `<span class="text-slate-500">CTN#${p.carton_no}</span>` : ''}
-                ${p.weight ? `<span class="text-slate-500">${p.weight}kg</span>` : ''}
-              </div>
-            `).join('')}
+          <div class="flex items-center justify-between text-[10px] font-bold text-slate-600">
+            <span>🏷️ 패킹 · D/C Lot · Fab Lot 상세 (${packings.length}건)</span>
+            ${canEdit ? `<button type="button" onclick="window.addDrawerLegacyEntry('packing', '${partNo.replace(/'/g, "\\'")}', '${(invoiceNo || '').replace(/'/g, "\\'")}')" class="px-1.5 py-0.5 rounded bg-teal-600 hover:bg-teal-700 text-white font-bold text-[9px] cursor-pointer">+ 패킹 추가</button>` : ''}
           </div>
+          ${packings.length === 0 ? `<div class="text-[10px] text-slate-400 text-center py-1">등록된 패킹/Lot 정보가 없습니다.</div>` : `
+            <div class="space-y-1 max-h-28 overflow-y-auto">
+              ${packings.slice(0, 8).map(p => `
+                <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] bg-slate-50 px-2 py-1 rounded border border-slate-100 font-mono">
+                  <span class="font-bold text-slate-800">${Number(p.pack_qty || 0).toLocaleString()}EA${p.is_web ? ' <span class="px-1 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[8px] font-black font-sans">WEB</span>' : ''}</span>
+                  ${p.dc_lot ? `<span class="text-indigo-700">D/C:${p.dc_lot}</span>` : ''}
+                  ${p.fab_lot ? `<span class="text-teal-700">FAB:${p.fab_lot}</span>` : ''}
+                  ${p.carton_no ? `<span class="text-slate-500">CTN#${p.carton_no}</span>` : ''}
+                  ${p.weight ? `<span class="text-slate-500">${p.weight}kg</span>` : ''}
+                  ${canEdit && p.is_web ? `<button type="button" onclick="window.deleteDrawerLegacyEntry('packing', '${p.id}', '${partNo.replace(/'/g, "\\'")}', '${(invoiceNo || '').replace(/'/g, "\\'")}')" class="text-rose-600 hover:text-rose-800 cursor-pointer" title="삭제">🗑️</button>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          `}
         </div>
       `;
     }
 
+    if (!html) {
+      html = `<div class="text-center py-2 text-slate-400">해당 품목의 추가 원장(입고량/스케줄/패킹) 기록이 없습니다.</div>`;
+    }
     body.innerHTML = html;
   } catch (err) {
     if (badge) badge.innerText = '오류';
     body.innerHTML = `<div class="text-center py-2 text-rose-500">원장 상세 조회 실패</div>`;
   }
+};
+
+window.addDrawerLegacyEntry = async function (kind, partNo, invoiceNo) {
+  const isSchedule = kind === 'schedule';
+  const endpoint = isSchedule ? '/api/inventory/schedules' : '/api/inventory/packings';
+  let payload;
+  if (isSchedule) {
+    const actualCustomer = prompt('출하 예정 고객사명 (Actual Customer):');
+    if (!actualCustomer) return;
+    const qty = Number(prompt('배정 수량 (EA):', '0')) || 0;
+    const scheduleDt = prompt('출하 예정일 (YYYY-MM-DD):', new Date().toISOString().slice(0, 10)) || '';
+    const sales = prompt('담당 영업사원 (Sales):', '') || '';
+    payload = { part_no: partNo, invoice_no: invoiceNo, actual_customer: actualCustomer.trim(), qty, schedule_dt: scheduleDt.trim(), sales: sales.trim() };
+  } else {
+    const packQty = Number(prompt('패킹 수량 (EA):', '0')) || 0;
+    if (packQty <= 0) return;
+    const dcLot = prompt('D/C Lot:', '') || '';
+    const fabLot = prompt('Fab Lot:', '') || '';
+    const cartonNo = prompt('Carton No:', '') || '';
+    const weight = prompt('중량 (kg):', '') || '';
+    payload = { part_no: partNo, invoice_no: invoiceNo, pack_qty: packQty, dc_lot: dcLot.trim(), fab_lot: fabLot.trim(), carton_no: cartonNo.trim(), weight: weight.trim() };
+  }
+  const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const json = await res.json();
+  if (!res.ok || json.status !== 'success') return alert(json.detail || '등록 실패');
+  await window.loadDrawerLegacyDetail(partNo, invoiceNo);
+};
+
+window.deleteDrawerLegacyEntry = async function (kind, recordId, partNo, invoiceNo) {
+  if (!confirm('이 웹 등록 항목을 삭제하시겠습니까?')) return;
+  const endpoint = kind === 'schedule' ? '/api/inventory/schedules' : '/api/inventory/packings';
+  const res = await fetch(`${endpoint}/${encodeURIComponent(recordId)}`, { method: 'DELETE' });
+  const json = await res.json();
+  if (!res.ok || json.status !== 'success') return alert(json.detail || '삭제 실패');
+  await window.loadDrawerLegacyDetail(partNo, invoiceNo);
 };
 
 window.closeItemDrawer = function () {
