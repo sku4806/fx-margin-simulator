@@ -716,8 +716,8 @@ function bindTabSwitch() {
   const paymentSection = document.getElementById('paymentSection');
   const csHeaderDesc = document.getElementById('csHeaderDesc');
 
-  const activeStyle = "py-1.5 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold rounded-lg bg-indigo-600 text-white shadow-sm text-center transition-colors whitespace-nowrap flex items-center gap-1 shrink-0";
-  const inactiveStyle = "py-1.5 px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 text-center transition-colors whitespace-nowrap flex items-center gap-1 shrink-0";
+  const activeStyle = "py-1.5 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold rounded-lg bg-indigo-600 text-white shadow-sm text-center transition-colors whitespace-nowrap flex items-center gap-1 shrink-0 cursor-pointer";
+  const inactiveStyle = "py-1.5 px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 text-center transition-colors whitespace-nowrap flex items-center gap-1 shrink-0 cursor-pointer";
 
   function setTabs(active) {
     if (tabSales) tabSales.className = (active === 'sales') ? activeStyle : inactiveStyle;
@@ -1145,6 +1145,10 @@ async function refreshInventory() {
 
 function applyFilters() {
   const searchInput = document.getElementById('searchQuery') || document.getElementById('searchInput');
+  const clearSearchBtn = document.getElementById('clearSearchInputBtn');
+  if (clearSearchBtn && searchInput) {
+    clearSearchBtn.classList.toggle('hidden', !searchInput.value.trim());
+  }
   const lineFilter = document.getElementById('filterLine') || document.getElementById('filterMaker') || document.getElementById('selectLine');
   const salesFilter = document.getElementById('filterSales') || document.getElementById('filterOwner') || document.getElementById('selectSales');
   const statusFilter = document.getElementById('filterPayment') || document.getElementById('filterStatus') || document.getElementById('selectStatus');
