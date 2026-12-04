@@ -2245,7 +2245,7 @@
           <button type="button" onclick="executeQuotationPrint()" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-lg shadow flex items-center gap-1.5 transition-colors">
             <span>🖨️</span> PDF 저장 / 인쇄
           </button>
-          <button type="button" onclick="document.getElementById('quotationModal').classList.remove('active-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <button type="button" onclick="document.getElementById('quotationModal').classList.remove('active-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">
             ✕
           </button>
         </div>
@@ -2261,8 +2261,8 @@
       </div>
 
       <!-- A4 캔버스 -->
-      <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-100 flex justify-center">
-        <div id="quotationPrintArea" class="bg-white w-full max-w-[740px] p-6 sm:p-8 shadow-lg font-sans text-black text-[10.5px] leading-tight space-y-2.5 box-border">
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-100 flex justify-center items-start">
+        <div id="quotationPrintArea" class="bg-white w-full max-w-[740px] h-fit shrink-0 p-6 sm:p-8 shadow-lg font-sans text-black text-[10.5px] leading-tight space-y-2.5 box-border">
           
           <!-- 1. 회사 로고 및 주소 -->
           <div class="flex items-center justify-center gap-3 pb-0.5">
