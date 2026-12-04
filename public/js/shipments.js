@@ -10,7 +10,7 @@
 
 import { sbClient } from './supabase.js';
 import { openInvoiceModal, openPackingListModal } from './trade-documents.js';
-import { toEnglishSalesName, debounce, escapeHtml as escSub, isSelfCompanyName, resolveCustomerName } from './modules/utils.js';
+import { toEnglishSalesName, debounce, escapeHtml as escSub, isSelfCompanyName, resolveCustomerName, nextSortState, sortTableRows, renderSortTh } from './modules/utils.js';
 
 // 상태 관리
 let activeShipmentMode = 'ledger'; // 'ledger' | 'web' | 'borrow' | 'rma' | 'loss'
@@ -18,6 +18,53 @@ let cachedLedgerShipments = [];     // MS-SQL Shipped Info 데이터
 let cachedWebShipments = [];        // Supabase 출하완료건 데이터
 let lastFilteredShipments = [];     // 현재 화면에 표시되는 필터링 결과
 let cachedBorrows = null;           // DBRWFile 대여/반납
+let shipmentSortState = { key: '', dir: '' };
+
+const SHIPMENT_SORT_EXTRACTORS = {
+  type: (it) => String(it.gubun || (it.comm_amt > 0 ? 'COMM' : (it.source === 'WEB' ? 'WEB' : 'SHIP'))),
+  customer: (it) => String(resolveCustomerName(it.customer, it.real_cust, '본사 입고(BSK)')),
+  real_cust: (it) => String(it.real_cust || ''),
+  po_no: (it) => String(it.po_no || it.file_no || ''),
+  part_no: (it) => String(it.part_no || ''),
+  ship_date: (it) => String(it.ship_date || ''),
+  ship_qty: (it) => Number(it.ship_qty) || 0,
+  net_up: (it) => Number(it.net_up) || 0,
+  ship_amt: (it) => Number(it.ship_amt) || 0,
+  comm_amt: (it) => Number(it.comm_amt) || 0,
+  comm_status: (it) => ((Number(it.comm_amt) || 0) <= 0 ? '' : ((it.bank_dt || '').trim() || (it.comm_dt || '').trim() ? '완료' : '미입금')),
+  sales: (it) => String(it.sales_rep || '')
+};
+
+function renderShipmentThead() {
+  const th = (label, key, thClass, align = 'left') =>
+    renderSortTh({ label, sortKey: key, state: shipmentSortState, handlerName: 'toggleShipmentSort', thClass, align });
+  return `
+    <tr>
+      <th class="py-2.5 px-1.5 text-center whitespace-nowrap w-8">#</th>
+      ${th('구분', 'type', 'py-2.5 px-2 text-center whitespace-nowrap w-16', 'center')}
+      ${th('CUSTOMER', 'customer', 'py-2.5 px-2 text-left min-w-[100px]', 'left')}
+      ${th('REALCUST', 'real_cust', 'py-2.5 px-2 text-left min-w-[90px]', 'left')}
+      ${th('PONO / 관리번호', 'po_no', 'py-2.5 px-2 text-left min-w-[105px]', 'left')}
+      ${th('PARTNO', 'part_no', 'py-2.5 px-2 text-left min-w-[130px]', 'left')}
+      ${th('SHIP_DATE', 'ship_date', 'py-2.5 px-2 text-center whitespace-nowrap w-22', 'center')}
+      ${th('SHIP_QTY', 'ship_qty', 'py-2.5 px-2 text-right whitespace-nowrap w-20', 'right')}
+      ${th('NET_UP($)', 'net_up', 'py-2.5 px-2 text-right whitespace-nowrap w-20', 'right')}
+      ${th('SHIP_AMT($)', 'ship_amt', 'py-2.5 px-2 text-right whitespace-nowrap w-24', 'right')}
+      ${th('💎 COMM($/%)', 'comm_amt', 'py-2.5 px-2 text-right whitespace-nowrap w-24 text-violet-800', 'right')}
+      ${th('정산상태', 'comm_status', 'py-2.5 px-2 text-center whitespace-nowrap w-20 text-violet-800', 'center')}
+      ${th('담당자', 'sales', 'py-2.5 px-2 text-center whitespace-nowrap w-16', 'center')}
+      <th class="py-2.5 px-2 text-center whitespace-nowrap w-36 no-print">문서</th>
+    </tr>
+  `;
+}
+
+window.toggleShipmentSort = (key) => {
+  shipmentSortState = nextSortState(shipmentSortState, key);
+  shipmentPage = 1;
+  const thead = document.getElementById('shipmentTableHeader');
+  if (thead) thead.innerHTML = renderShipmentThead();
+  updateShipmentCurrentPage();
+};
 let cachedRmas = null;              // DRMAFile 반품 RMA
 let cachedLosses = null;            // LossFile 손실/폐기
 let subLedgerQuery = '';            // 서브탭 검색어
@@ -502,23 +549,8 @@ export function renderShipmentsView(containerId = "shipmentsSection") {
       <!-- 데스크톱 전용 테이블 (hidden md:block) - 세일즈 마스터 10개 컬럼 완벽 일치 -->
       <div class="hidden md:block overflow-x-auto max-h-[65vh] overflow-y-auto border border-slate-200 rounded-xl shadow-xs">
         <table class="w-full text-left text-xs border-collapse">
-          <thead class="bg-slate-100/95 backdrop-blur-sm text-slate-700 border-b uppercase font-bold sticky top-0 z-10 shadow-xs text-[11px]">
-            <tr>
-              <th class="py-2.5 px-1.5 text-center whitespace-nowrap w-8">#</th>
-              <th class="py-2.5 px-2 text-center whitespace-nowrap w-16">구분</th>
-              <th class="py-2.5 px-2 text-left min-w-[100px]">CUSTOMER</th>
-              <th class="py-2.5 px-2 text-left min-w-[90px]">REALCUST</th>
-              <th class="py-2.5 px-2 text-left min-w-[105px]">PONO / 관리번호</th>
-              <th class="py-2.5 px-2 text-left min-w-[130px]">PARTNO</th>
-              <th class="py-2.5 px-2 text-center whitespace-nowrap w-22">SHIP_DATE</th>
-              <th class="py-2.5 px-2 text-right whitespace-nowrap w-20">SHIP_QTY</th>
-              <th class="py-2.5 px-2 text-right whitespace-nowrap w-20">NET_UP($)</th>
-              <th class="py-2.5 px-2 text-right whitespace-nowrap w-24">SHIP_AMT($)</th>
-              <th class="py-2.5 px-2 text-right whitespace-nowrap w-24 text-violet-800">💎 COMM($/%)</th>
-              <th class="py-2.5 px-2 text-center whitespace-nowrap w-20 text-violet-800">정산상태</th>
-              <th class="py-2.5 px-2 text-center whitespace-nowrap w-16">담당자</th>
-              <th class="py-2.5 px-2 text-center whitespace-nowrap w-36 no-print">문서</th>
-            </tr>
+          <thead id="shipmentTableHeader" class="bg-slate-100/95 backdrop-blur-sm text-slate-700 border-b uppercase font-bold sticky top-0 z-10 shadow-xs text-[11px]">
+            ${renderShipmentThead()}
           </thead>
           <tbody id="shipmentTableBody" class="divide-y divide-slate-100 font-medium bg-white text-slate-700">
             ${window.innerWidth >= 768 ? generateTableRows(getPagedShipments()) : ''}
@@ -938,9 +970,10 @@ window.setShipmentDatePreset = async function (preset) {
 };
 
 function getPagedShipments() {
-  if (shipmentPageSize === 'ALL') return lastFilteredShipments;
+  const sorted = sortTableRows(lastFilteredShipments, shipmentSortState, SHIPMENT_SORT_EXTRACTORS);
+  if (shipmentPageSize === 'ALL') return sorted;
   const start = (shipmentPage - 1) * shipmentPageSize;
-  return lastFilteredShipments.slice(start, start + shipmentPageSize);
+  return sorted.slice(start, start + shipmentPageSize);
 }
 
 function updateShipmentCurrentPage() {

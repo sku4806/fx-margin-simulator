@@ -1,7 +1,7 @@
 // public/js/quotations.js
 // 레거시 세일즈 마스터 [Sales Daily Report - frmQuotationSQL] 견적 이력 뷰어 & Supabase 연동 모듈
 import { sbClient } from './supabase.js';
-import { toEnglishSalesName } from './modules/utils.js';
+import { toEnglishSalesName, nextSortState, sortTableRows, renderSortTh } from './modules/utils.js';
 
 let cachedQuotations = [];
 let cachedMfgs = [];
@@ -10,6 +10,58 @@ let selectedQuoteIndexes = new Set();
 let quotePage = 1;
 let quotePageSize = 50;
 let lastFilteredQuotes = [];
+let quoteSortState = { key: '', dir: '' };
+
+const QUOTE_SORT_EXTRACTORS = {
+  quote_dt: (q) => String(q.quote_dt || q.quote_date || ''),
+  cname: (q) => String(q.cname || q.customer_name || ''),
+  contact: (q) => String(q.contact || ''),
+  mfg: (q) => String(q.mfg || ''),
+  line_no: (q) => Number(q.line_no) || 0,
+  part_no: (q) => String(q.part_no || q.part_name || ''),
+  qty: (q) => Number(q.qty_int ?? q.qty) || 0,
+  qp: (q) => Number(q.qp ?? q.quote_price) || 0,
+  amount: (q) => Number(q.amount) || 0,
+  payment: (q) => String(q.payment || q.payment_terms || ''),
+  sales: (q) => String(q.sales || ''),
+  delivery: (q) => String(q.delivery || ''),
+  application: (q) => String(q.application || '')
+};
+
+function renderQuoteThead() {
+  const th = (label, key, thClass, align = 'left') =>
+    renderSortTh({ label, sortKey: key, state: quoteSortState, handlerName: 'toggleQuotationSort', thClass, align });
+  return `
+    <tr>
+      <th class="py-2 px-1.5 text-center w-8">
+        <input type="checkbox" id="chkQuoteSelectAll" class="rounded text-[#5b6f3c] focus:ring-0">
+      </th>
+      <th class="py-2 px-1.5 text-center whitespace-nowrap w-8">#</th>
+      ${th('QUOTE DT', 'quote_dt', 'py-2 px-2 text-center whitespace-nowrap w-[84px]', 'center')}
+      ${th('CNAME', 'cname', 'py-2 px-2 text-left min-w-[115px]', 'left')}
+      ${th('CONTACT', 'contact', 'py-2 px-2 text-left min-w-[60px]', 'left')}
+      ${th('MFG', 'mfg', 'py-2 px-2 text-left min-w-[58px]', 'left')}
+      ${th('Line', 'line_no', 'py-2 px-1 text-center w-9', 'center')}
+      ${th('PartNo', 'part_no', 'py-2 px-2 text-left min-w-[135px]', 'left')}
+      ${th('Qty', 'qty', 'py-2 px-2 text-right whitespace-nowrap min-w-[56px]', 'right')}
+      ${th('QP', 'qp', 'py-2 px-2 text-right whitespace-nowrap min-w-[68px]', 'right')}
+      ${th('AMOUNT', 'amount', 'py-2 px-2 text-right whitespace-nowrap min-w-[82px]', 'right')}
+      ${th('Payment', 'payment', 'py-2 px-2 text-left min-w-[95px]', 'left')}
+      ${th('Sales', 'sales', 'py-2 px-1.5 text-center whitespace-nowrap w-14', 'center')}
+      ${th('Delivery', 'delivery', 'py-2 px-1.5 text-center whitespace-nowrap min-w-[72px]', 'center')}
+      ${th('Application', 'application', 'hidden 2xl:table-cell py-2 px-2 text-left min-w-[70px]', 'left')}
+      <th class="py-2 px-2 text-center whitespace-nowrap sticky right-0 z-20 bg-slate-100 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.08)]">수주 / 출력</th>
+    </tr>
+  `;
+}
+
+window.toggleQuotationSort = (key) => {
+  quoteSortState = nextSortState(quoteSortState, key);
+  quotePage = 1;
+  const thead = document.getElementById('quotationTableHeader');
+  if (thead) thead.innerHTML = renderQuoteThead();
+  updateQuoteCurrentPage();
+};
 
 // 상태 보존용 전역 변수
 const initDates = getDefaultDateRange();
@@ -570,27 +622,8 @@ export function renderQuotationsView(containerId = 'quotationsSection') {
       <!-- 3-B. 데스크톱 견적 데이터 테이블 (hidden md:block) -->
       <div class="hidden md:block overflow-x-auto max-h-[68vh] overflow-y-auto border border-slate-200 rounded-xl shadow-xs">
         <table class="w-full text-left text-xs border-collapse">
-          <thead class="bg-slate-100/95 text-slate-700 border-b border-slate-200 uppercase font-bold sticky top-0 z-10 shadow-xs text-[11px]">
-            <tr>
-              <th class="py-2 px-1.5 text-center w-8">
-                <input type="checkbox" id="chkQuoteSelectAll" class="rounded text-[#5b6f3c] focus:ring-0">
-              </th>
-              <th class="py-2 px-1.5 text-center whitespace-nowrap w-8">#</th>
-              <th class="py-2 px-2 text-center whitespace-nowrap w-[84px]">QUOTE DT</th>
-              <th class="py-2 px-2 text-left min-w-[115px]">CNAME</th>
-              <th class="py-2 px-2 text-left min-w-[60px]">CONTACT</th>
-              <th class="py-2 px-2 text-left min-w-[58px]">MFG</th>
-              <th class="py-2 px-1 text-center w-9">Line</th>
-              <th class="py-2 px-2 text-left min-w-[135px]">PartNo</th>
-              <th class="py-2 px-2 text-right whitespace-nowrap min-w-[56px]">Qty</th>
-              <th class="py-2 px-2 text-right whitespace-nowrap min-w-[68px]">QP</th>
-              <th class="py-2 px-2 text-right whitespace-nowrap min-w-[82px]">AMOUNT</th>
-              <th class="py-2 px-2 text-left min-w-[95px]">Payment</th>
-              <th class="py-2 px-1.5 text-center whitespace-nowrap w-14">Sales</th>
-              <th class="py-2 px-1.5 text-center whitespace-nowrap min-w-[72px]">Delivery</th>
-              <th class="hidden 2xl:table-cell py-2 px-2 text-left min-w-[70px]">Application</th>
-              <th class="py-2 px-2 text-center whitespace-nowrap sticky right-0 z-20 bg-slate-100 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.08)]">수주 / 출력</th>
-            </tr>
+          <thead id="quotationTableHeader" class="bg-slate-100/95 text-slate-700 border-b border-slate-200 uppercase font-bold sticky top-0 z-10 shadow-xs text-[11px]">
+            ${renderQuoteThead()}
           </thead>
           <tbody id="quotationTableBody" class="divide-y divide-slate-100 font-medium bg-white text-slate-700">
           </tbody>
@@ -614,15 +647,16 @@ export function renderQuotationsView(containerId = 'quotationsSection') {
  * 견적 페이지 전환 및 렌더링
  */
 function updateQuoteCurrentPage() {
-  const total = lastFilteredQuotes.length;
+  const sortedQuotes = sortTableRows(lastFilteredQuotes, quoteSortState, QUOTE_SORT_EXTRACTORS);
+  const total = sortedQuotes.length;
   const totalPages = quotePageSize === 'ALL' ? 1 : Math.max(1, Math.ceil(total / quotePageSize));
   if (quotePage > totalPages) quotePage = totalPages;
   if (quotePage < 1) quotePage = 1;
 
   const offset = quotePageSize === 'ALL' ? 0 : (quotePage - 1) * quotePageSize;
   const pagedItems = quotePageSize === 'ALL'
-    ? lastFilteredQuotes
-    : lastFilteredQuotes.slice(offset, offset + quotePageSize);
+    ? sortedQuotes
+    : sortedQuotes.slice(offset, offset + quotePageSize);
 
   const isMobile = window.innerWidth < 768;
   const tbody = document.getElementById("quotationTableBody");
@@ -1009,8 +1043,9 @@ function bindQuotationEvents() {
     handleLiveFilter(e.target.value.toLowerCase().trim());
   });
 
-  // 3. 전체 선택 체크박스
-  chkAll?.addEventListener("change", (e) => {
+  // 3. 전체 선택 체크박스 (헤더 재렌더링 대응 이벤트 위임)
+  document.getElementById("quotationTableHeader")?.addEventListener("change", (e) => {
+    if (e.target?.id !== "chkQuoteSelectAll") return;
     const checked = e.target.checked;
     document.querySelectorAll(".quote-row-chk").forEach(chk => {
       chk.checked = checked;

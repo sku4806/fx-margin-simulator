@@ -1,4 +1,6 @@
 
+import { nextSortState, sortTableRows, renderSortTh } from './modules/utils.js?v=20261126';
+
 // --- 🛡️ CS/Admin 권한에 따른 견적서 버튼 및 체크박스 표시 제어 ---
 function syncQuotationPermissionUI(canEdit) {
   const isAuthorized = (typeof canEdit === 'boolean') 
@@ -401,32 +403,34 @@ export async function deleteInventoryItem(id) {
 export function renderInventoryHeaders(activeTab) {
   const thead = document.getElementById('inventoryTableHeader');
   if (!thead) return;
+  const th = (label, sortKey, thClass, align = 'left') =>
+    renderSortTh({ label, sortKey, state: inventorySortState, handlerName: 'toggleInventorySort', thClass, align });
 
   if (activeTab === 'sales') {
     thead.innerHTML = `
       <tr class="bg-slate-100/95 text-slate-700 text-[11px] font-bold border-b border-slate-200 select-none">
         <th class="py-2.5 px-3 text-center w-12 no-print"><input type="checkbox" id="quoteSelectAll" class="rounded cursor-pointer" title="전체 선택"></th>
-        <th class="py-2.5 px-2 text-center whitespace-nowrap w-[6%]">KIND</th>
-        <th class="py-2.5 px-2 text-left w-[14%]">CNAME / 입고일</th>
-        <th class="py-2.5 px-2 text-center whitespace-nowrap w-[8%]">SALES</th>
-        <th class="py-2.5 px-2 text-left w-[27%] min-w-[210px]">PART# / MFG</th>
-        <th class="py-2.5 px-2 text-right whitespace-nowrap w-[9%]">재고량 / 배정</th>
-        <th class="py-2.5 px-2 text-right whitespace-nowrap w-[9%]">원가(₩) / 가용</th>
-        <th class="py-2.5 px-2 text-right whitespace-nowrap w-[9%]">AMOUNT(₩)</th>
-        <th class="py-2.5 px-2 text-left w-[18%]">PONO</th>
+        ${th('KIND', 'kind', 'py-2.5 px-2 text-center whitespace-nowrap w-[6%]', 'center')}
+        ${th('CNAME / 입고일', 'cname', 'py-2.5 px-2 text-left w-[14%]', 'left')}
+        ${th('SALES', 'sales', 'py-2.5 px-2 text-center whitespace-nowrap w-[8%]', 'center')}
+        ${th('PART# / MFG', 'part', 'py-2.5 px-2 text-left w-[27%] min-w-[210px]', 'left')}
+        ${th('재고량 / 배정', 'stock', 'py-2.5 px-2 text-right whitespace-nowrap w-[9%]', 'right')}
+        ${th('원가(₩) / 가용', 'unit_krw', 'py-2.5 px-2 text-right whitespace-nowrap w-[9%]', 'right')}
+        ${th('AMOUNT(₩)', 'amount_krw', 'py-2.5 px-2 text-right whitespace-nowrap w-[9%]', 'right')}
+        ${th('PONO', 'pono', 'py-2.5 px-2 text-left w-[18%]', 'left')}
       </tr>
     `;
   } else {
     thead.innerHTML = `
       <tr class="bg-slate-100/95 text-slate-700 text-[10px] font-bold border-b border-slate-200 select-none">
         <th class="py-2.5 px-3 text-center w-12 no-print"><input type="checkbox" id="quoteSelectAllFulfillment" class="rounded cursor-pointer" title="전체 선택"></th>
-        <th class="py-2.5 px-1.5 text-center whitespace-nowrap w-[8%]">상태 / SALES</th>
-        <th class="py-2.5 px-2 text-left w-[14%]">계약처</th>
-        <th class="py-2.5 px-2 text-left w-[19%]">PART NO / MFG</th>
-        <th class="py-2.5 px-2 text-right whitespace-nowrap w-[9%]">수량 / 배정</th>
-        <th class="py-2.5 px-2 text-right whitespace-nowrap w-[10%]">판매·원가(₩) / 가용</th>
-        <th class="py-2.5 px-2 text-left whitespace-nowrap w-[11%]">입고 / 출고일</th>
-        <th class="py-2.5 px-2 text-left w-[16%]">PO / 송장(B/L)</th>
+        ${th('상태 / SALES', 'status_sales', 'py-2.5 px-1.5 text-center whitespace-nowrap w-[8%]', 'center')}
+        ${th('계약처', 'cname', 'py-2.5 px-2 text-left w-[14%]', 'left')}
+        ${th('PART NO / MFG', 'part', 'py-2.5 px-2 text-left w-[19%]', 'left')}
+        ${th('수량 / 배정', 'stock', 'py-2.5 px-2 text-right whitespace-nowrap w-[9%]', 'right')}
+        ${th('판매·원가(₩) / 가용', 'unit_krw', 'py-2.5 px-2 text-right whitespace-nowrap w-[10%]', 'right')}
+        ${th('입고 / 출고일', 'entry_date', 'py-2.5 px-2 text-left whitespace-nowrap w-[11%]', 'left')}
+        ${th('PO / 송장(B/L)', 'pono', 'py-2.5 px-2 text-left w-[16%]', 'left')}
         <th class="py-2.5 px-2 text-center whitespace-nowrap w-[13%]">관리</th>
       </tr>
     `;
@@ -686,6 +690,26 @@ let lastCanEdit = false;
 let lastOnEdit = null;
 let lastOnDelete = null;
 let lastOnSplit = null;
+let inventorySortState = { key: '', dir: '' };
+
+const INVENTORY_SORT_EXTRACTORS = {
+  kind: (it) => String(it.bizType || it.biz_type || it.kind || 'DOMESTIC'),
+  cname: (it) => String(it.customerName || it.customer_name || it.cname || ''),
+  sales: (it) => String(it.salesRep || it.sales_rep || it.owner || ''),
+  status_sales: (it) => `${it.orderStatus || it.order_status || '보유'} ${it.salesRep || it.sales_rep || it.owner || ''}`,
+  part: (it) => String(it.partName || it.part_name || ''),
+  stock: (it) => Number(it.stock) || 0,
+  unit_krw: (it) => Math.round((Number(it.unitUsd ?? it.unit_usd) || 0) * (Number(it.shipFx ?? it.ship_fx) || 1350)),
+  amount_krw: (it) => Math.round((Number(it.stock) || 0) * (Number(it.unitUsd ?? it.unit_usd) || 0) * (Number(it.shipFx ?? it.ship_fx) || 1350)),
+  entry_date: (it) => String(it.entryDate || it.entry_date || ''),
+  pono: (it) => String(it.poNo || it.po_no || it.invoiceNo || it.invoice_no || '')
+};
+
+window.toggleInventorySort = (key) => {
+  inventorySortState = nextSortState(inventorySortState, key);
+  currentPage = 1;
+  renderCurrentPage();
+};
 
 export function renderInventoryUI(items, activeTab, onEdit, onDelete, onSplit, canEdit) {
   lastFilteredItems = items || [];
@@ -707,14 +731,15 @@ export function renderInventoryUI(items, activeTab, onEdit, onDelete, onSplit, c
 }
 
 function renderCurrentPage() {
-  const total = lastFilteredItems.length;
+  const sortedItems = sortTableRows(lastFilteredItems, inventorySortState, INVENTORY_SORT_EXTRACTORS);
+  const total = sortedItems.length;
   const totalPages = pageSize === 'ALL' ? 1 : Math.max(1, Math.ceil(total / pageSize));
   if (currentPage > totalPages) currentPage = totalPages;
   if (currentPage < 1) currentPage = 1;
 
   const pagedItems = pageSize === 'ALL'
-    ? lastFilteredItems
-    : lastFilteredItems.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+    ? sortedItems
+    : sortedItems.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   renderDesktopTable(pagedItems, lastActiveTab, lastOnEdit, lastOnDelete, lastOnSplit, lastCanEdit);
 

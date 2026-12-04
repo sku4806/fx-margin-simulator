@@ -201,3 +201,50 @@ if (typeof window !== 'undefined') {
   window.isSelfCompanyName = isSelfCompanyName;
   window.resolveCustomerName = resolveCustomerName;
 }
+
+// ========================================================
+// 🔀 공통 테이블 헤더 정렬 유틸리티 (3단 토글: 기본 -> 내림차순 -> 오름차순 -> 기본)
+// ========================================================
+export function nextSortState(state, key) {
+  if (!state || state.key !== key) return { key, dir: 'desc' };
+  if (state.dir === 'desc') return { key, dir: 'asc' };
+  return { key: '', dir: '' };
+}
+
+export function sortTableRows(rows, state, extractors) {
+  if (!Array.isArray(rows) || !state?.key || !state?.dir) return rows || [];
+  const getter = extractors?.[state.key];
+  if (typeof getter !== 'function') return rows;
+  const mult = state.dir === 'asc' ? 1 : -1;
+  const isEmpty = (v) => v === null || v === undefined || v === '' || v === '-';
+  return [...rows].sort((a, b) => {
+    const va = getter(a);
+    const vb = getter(b);
+    const ea = isEmpty(va);
+    const eb = isEmpty(vb);
+    if (ea && eb) return 0;
+    if (ea) return 1;
+    if (eb) return -1;
+    if (typeof va === 'number' && typeof vb === 'number') {
+      return (va - vb) * mult;
+    }
+    return String(va).localeCompare(String(vb), 'ko', { numeric: true, sensitivity: 'base' }) * mult;
+  });
+}
+
+export function renderSortTh({ label, sortKey, state, handlerName, thClass = '', align = 'left' }) {
+  const isActive = state?.key === sortKey && state?.dir;
+  const dir = isActive ? state.dir : '';
+  const icon = dir === 'asc' ? '▲' : (dir === 'desc' ? '▼' : '⇅');
+  const iconCls = isActive
+    ? 'text-indigo-600 opacity-100 text-[9px]'
+    : 'text-slate-400 opacity-0 group-hover:opacity-80 text-[9px] transition-opacity';
+  const justifyCls = align === 'right' ? 'justify-end' : (align === 'center' ? 'justify-center' : 'justify-start');
+  const activeTextCls = isActive ? 'text-indigo-700 bg-indigo-50/70' : '';
+  return `<th onclick="window.${handlerName} && window.${handlerName}('${sortKey}')" class="${thClass} ${activeTextCls} cursor-pointer select-none group hover:bg-slate-200/70 transition-colors" title="클릭하여 ${label} 정렬">
+    <span class="inline-flex items-center gap-1 ${justifyCls} w-full">
+      <span>${label}</span>
+      <span class="${iconCls}">${icon}</span>
+    </span>
+  </th>`;
+}
